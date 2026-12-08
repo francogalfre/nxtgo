@@ -3,58 +3,48 @@ package query
 
 import (
 	"go/ast"
+	"go/token"
 	"sort"
 
 	"github.com/francogalfre/nxtgo/internal/analyze"
 	"github.com/francogalfre/nxtgo/internal/analyze/flow"
 )
 
-// Find returns the sorted, unique keys read with r.URL.Query().Get or r.FormValue.
-func Find(handler *flow.Frame) []string {
-	unique := make(map[string]bool)
+type finder struct {
+	fileSet *token.FileSet
+	method  string
+	keys    map[string]bool
+	warned  map[token.Pos]bool
+	result  []analyze.Warning
+}
 
-	handler.Calls(func(frame *flow.Frame, call *ast.CallExpr) {
-		if key, ok := keyOf(frame, call); ok {
-			unique[key] = true
-		}
-	})
+// Find returns the sorted, unique keys read with r.URL.Query(), r.Form and r.FormValue, plus a warning for reads it cannot follow.
+func Find(fileSet *token.FileSet, method string, handler *flow.Frame) ([]string, []analyze.Warning) {
+	found := &finder{fileSet: fileSet, method: method, keys: make(map[string]bool), warned: make(map[token.Pos]bool)}
 
-	keys := make([]string, 0, len(unique))
-	for key := range unique {
+	handler.Calls(found.formValue)
+	handler.Frames(found.scan)
+
+	keys := make([]string, 0, len(found.keys))
+	for key := range found.keys {
 		keys = append(keys, key)
 	}
 
 	sort.Strings(keys)
 
-	return keys
+	return keys, found.result
 }
 
-func keyOf(frame *flow.Frame, call *ast.CallExpr) (string, bool) {
-	selector, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok || len(call.Args) != 1 {
-		return "", false
+func (found *finder) warn(node ast.Node) {
+	if found.warned[node.Pos()] {
+		return
 	}
 
-	switch {
-	case selector.Sel.Name == "FormValue" && analyze.IsNamed(frame.Type(selector.X), "net/http", "Request"):
-		return frame.ConstString(call.Args[0])
-	case selector.Sel.Name == "Get" && isQueryCall(frame, selector.X):
-		return frame.ConstString(call.Args[0])
-	}
-
-	return "", false
-}
-
-// isQueryCall accepts r.URL.Query() and a variable that holds it.
-func isQueryCall(frame *flow.Frame, expr ast.Expr) bool {
-	tracedFrame, traced := frame.Trace(expr)
-
-	query, ok := traced.(*ast.CallExpr)
-	if !ok {
-		return false
-	}
-
-	function := tracedFrame.Callee(query)
-
-	return function != nil && function.Name() == "Query" && function.Pkg() != nil && function.Pkg().Path() == "net/url"
+	found.warned[node.Pos()] = true
+	found.result = append(found.result, analyze.Warning{
+		Position: found.fileSet.Position(node.Pos()),
+		Method:   found.method,
+		Message:  "query parameters are read in a way nxtgo cannot follow",
+		Hint:     `read each one with r.URL.Query().Get("name") using a constant name`,
+	})
 }

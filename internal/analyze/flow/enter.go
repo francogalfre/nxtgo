@@ -111,3 +111,21 @@ func (frame *Frame) Calls(visit func(*Frame, *ast.CallExpr)) {
 		return true
 	})
 }
+
+// Frames visits the body itself and every module-local helper body it reaches, in source order.
+func (frame *Frame) Frames(visit func(*Frame)) {
+	visit(frame)
+
+	ast.Inspect(frame.Body, func(node ast.Node) bool {
+		call, ok := node.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+
+		if child, entered := frame.Enter(call); entered {
+			child.Frames(visit)
+		}
+
+		return true
+	})
+}

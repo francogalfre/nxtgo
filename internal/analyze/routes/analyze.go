@@ -34,9 +34,12 @@ func analyzeRoute(program *load.Program, index *flow.Index, route *load.Route) a
 		bodyValue, bodyWarnings := body.Find(program.FileSet, handler.Method, frame)
 		responses, responseWarnings := response.Find(program.FileSet, handler.Method, frame)
 
+		queryKeys, queryWarnings := query.Find(program.FileSet, handler.Method, frame)
+
 		result.Methods = append(result.Methods, analyze.Method{
-			Name: handler.Method, Body: bodyValue, Responses: responses, Query: query.Find(frame),
+			Name: handler.Method, Body: bodyValue, Responses: responses, Query: queryKeys,
 		})
+		result.Warnings = append(result.Warnings, queryWarnings...)
 		result.Warnings = append(result.Warnings, bodyWarnings...)
 		result.Warnings = append(result.Warnings, responseWarnings...)
 		result.Warnings = append(result.Warnings, params.Warnings(program.FileSet, handler.Method, route, frame)...)
