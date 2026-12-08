@@ -127,7 +127,7 @@ func TestLoad30RoutesUnderOneSecond(t *testing.T) {
 	warm := time.Since(started)
 	t.Logf("cold: %s, warm: %s (target 1s, failure limit %s)", cold, warm, failureLimit)
 
-	if warm > failureLimit {
+	if !raceEnabled && warm > failureLimit {
 		t.Errorf("warm load took %s, limit %s", warm, failureLimit)
 	}
 }
