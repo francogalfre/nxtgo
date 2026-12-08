@@ -45,9 +45,10 @@ linters:
       cuddle-max-statements: 1
       enable:
         - after-block
-      # A short final return may stay cuddled with the statement above it.
+      # A short final return and consecutive var declarations may stay cuddled.
       disable:
         - return
+        - decl
     nolintlint:
       require-explanation: true
       require-specific: true

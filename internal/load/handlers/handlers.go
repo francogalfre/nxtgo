@@ -16,9 +16,7 @@ const routeFileName = "route.go"
 // Find inspects route.go only, as Next does.
 func Find(fileSet *token.FileSet, files []*ast.File, info *types.Info) ([]load.Handler, []load.Warning, []error) {
 	var handlers []load.Handler
-
 	var warnings []load.Warning
-
 	var problems []error
 
 	for _, file := range files {

@@ -9,7 +9,7 @@ Eight milestones, M0 through M7. Each ends with a verifiable acceptance criterio
 | **M2** Loader | Route discovery and loading with `go/parser` + `go/types` for `[id]` and `(group)` folders, plus `go/packages` for shared packages | For each corpus case, its handlers are listed and imported types are resolved; time is measured with 30 routes |
 | **M3** Analyzer | Detection of body, response, params, and query according to the pattern table | All resolvable corpus cases yield the correct type, and unresolvable ones yield `unknown` with a warning |
 | **M4** TS generator | IR to TypeScript with full JSON semantics and the mirrored output tree | Golden files match byte for byte and pass `tsc --noEmit` in `strict` mode |
-| **M5** Wizard and Zod | Wizard, `nxtgo` key in `package.json`, Zod schemas from `validate` | Guided first run end to end in `testdata/next/` |
+| **M5** Wizard and Zod | Wizard, `nxtgo` key in `package.json`, Zod schemas from `validate`; branded CLI (`internal/ui`: palette, ASCII logo, selectors with huh, styled summary and warnings with lipgloss) | Guided first run end to end in `testdata/next/` |
 | **M6** Watch and check | `--watch`, `--check`, adjustment of `dev` and `build` scripts | `--check` fails in CI when types are out of date |
 | **M7** Packaging and launch | npm packages per platform, `go install`, README with a GIF demo, `0.1.0` release | `npx nxtgo` works on a clean macOS, Linux, and Windows machine |
 

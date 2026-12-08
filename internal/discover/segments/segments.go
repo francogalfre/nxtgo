@@ -17,7 +17,6 @@ func Map(directory, relativeDirectory string) (string, []discover.Param, error) 
 	}
 
 	var kept []string
-
 	var params []discover.Param
 
 	for _, segment := range strings.Split(filepath.ToSlash(relativeDirectory), "/") {
