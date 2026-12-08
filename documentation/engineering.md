@@ -33,8 +33,8 @@ nxtgo/
 │   ├── gen/zod/             # schema generator
 │   ├── watch/               # fsnotify
 │   └── report/              # summary and warnings
-├── testdata/                # handler corpus and expected .ts files (golden)
-├── examples/                # example Next.js app with route.go
+├── testdata/go/             # handler corpus and expected .ts files (golden)
+├── testdata/next/           # example Next.js app with route.go
 ├── npm/                     # wrapper package and per-platform binaries
 ├── documentation/           # the single source of truth
 ├── tools/                   # pinned dev tools (lefthook, golangci-lint) in their own module
@@ -67,5 +67,6 @@ Dev tools are pinned in `tools/go.mod` and run with `go tool -modfile=tools/go.m
 - 2026-12-08: Dev tools in a separate `tools/` module so the product `go.mod` carries only runtime dependencies.
 - 2026-12-08: Commit types are `feature`, `fix`, `refactor`, `documentation`, `chore`, `ci`, `test`, `perf`, `build`, `revert`.
 - 2026-12-08: No `CLAUDE.md` or `AGENTS.md` in the repository root. They live in `.claude/` and `.agents/`.
-- 2026-12-08: The handler corpus lives in `testdata/<case>/`, one self-contained Go module per case with its expected output tree. The output format it fixes is described in `requirements.md`.
+- 2026-12-08: The handler corpus lives in `testdata/go/<case>/`, one self-contained Go module per case with its expected output tree. The output format it fixes is described in `requirements.md`.
+- 2026-12-08: All test fixtures live under `testdata/`, split into `go/` (handler corpus) and `next/` (example Next.js app). There is no top-level `examples/` folder.
 - 2026-12-08: Pull requests use the sections What changed, Why changed and Summary, written as prose.

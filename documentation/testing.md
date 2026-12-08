@@ -4,7 +4,7 @@ The quality metric is not the percentage of handlers covered; it is that **there
 
 ## Handler corpus
 
-Before writing the analyzer, build a corpus in `testdata/` with about 12 real handler-writing styles, each with its expected `.ts` (golden file). It must include at least:
+Before writing the analyzer, build a corpus in `testdata/go/` with about 12 real handler-writing styles, each with its expected `.ts` (golden file). It must include at least:
 
 1. Direct decode with `json.NewDecoder(r.Body).Decode(&x)` and response with `json.NewEncoder(w).Encode(v)`.
 2. Body read with `io.ReadAll` and `json.Unmarshal`, and response with `json.Marshal` + `w.Write`.
@@ -21,10 +21,18 @@ Before writing the analyzer, build a corpus in `testdata/` with about 12 real ha
 
 ### Layout
 
-Each case is a self-contained mini project in `testdata/<case>/`, with one-word names: `direct`, `unmarshal`, `helpers`, `generics`, `maps`, `locations`, `dynamic`, `statuses`, `nonjson`, `anonymous`, `marshalers` and `unresolvable`, in the order of the list above.
+All test fixtures live under `testdata/`, split by technology:
 
 ```
-testdata/<case>/
+testdata/
+├── go/      # handler corpus, one Go module per case, with expected/ goldens
+└── next/    # real Next.js 16.5 app with route.go, used for end-to-end checks
+```
+
+Each case is a self-contained mini project in `testdata/go/<case>/`, with one-word names: `direct`, `unmarshal`, `helpers`, `generics`, `maps`, `locations`, `dynamic`, `statuses`, `nonjson`, `anonymous`, `marshalers` and `unresolvable`, in the order of the list above.
+
+```
+testdata/go/<case>/
 ├── go.mod                 # module example.com/<case>, go 1.24
 ├── app/...                # route.go files, siblings, [id] and (group) folders
 ├── internal/...           # shared packages, when the case needs them
@@ -47,14 +55,14 @@ The corpus is completed with handlers taken from real Go repos (for example the 
 | Determinism | Running twice gives the same bytes, on Linux, macOS, and Windows |
 | TS compilation | The generated `.ts` files pass `tsc --noEmit` with `strict` enabled |
 | Warnings | Each unsupported pattern produces a warning with file, method, and reason |
-| End-to-end example | `examples/` is a real Next 16.5 app with `route.go`; in CI, nxtgo runs and the frontend is compiled |
+| End-to-end example | `testdata/next/` is a real Next 16.5 app with `route.go`; in CI, nxtgo runs and the frontend is compiled |
 
 The JSON semantics test is the most important one: for each row, a Go test serializes a real value with `encoding/json` and checks that the resulting JSON matches the TypeScript type nxtgo generated. That turns the table from an opinion into a verified contract.
 
 ## Conventions
 
 - Standard `testing` package, table-driven, `t.Run` per case, `t.Helper()` in helpers, `t.Parallel()` where safe.
-- Golden files live next to the case in `testdata/`. Update them with `go test ./... -update`, then review the diff by hand.
+- Golden files live next to the case in `testdata/go/`. Update them with `go test ./... -update`, then review the diff by hand.
 - No network. No module mocking: pass a fake through the real interface.
 - Tests must pass on Linux, macOS, and Windows. Never hardcode path separators.
 

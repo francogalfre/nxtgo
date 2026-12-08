@@ -5,11 +5,11 @@ Eight milestones, M0 through M7. Each ends with a verifiable acceptance criterio
 | Milestone | Deliverable | Acceptance criterion |
 | --- | --- | --- |
 | **M0** Skeleton | Repo with an English `README.md`, MIT license, `go.mod`, `cmd/nxtgo/main.go` that prints the version, basic CI (`go vet`, `go test`, lint), npm name reservation | `go run ./cmd/nxtgo --version` works and CI is green |
-| **M1** Corpus | `testdata/` with the 12 handler styles and hand-written expected `.ts` files; `examples/` app with Next 16.5 and `route.go` | Every case has its golden; the example app runs with `next dev` |
+| **M1** Corpus | `testdata/go/` with the 12 handler styles and hand-written expected `.ts` files; `testdata/next/` app with Next 16.5 and `route.go` | Every case has its golden; the example app runs with `next dev` |
 | **M2** Loader | Route discovery and loading with `go/parser` + `go/types` for `[id]` and `(group)` folders, plus `go/packages` for shared packages | For each corpus case, its handlers are listed and imported types are resolved; time is measured with 30 routes |
 | **M3** Analyzer | Detection of body, response, params, and query according to the pattern table | All resolvable corpus cases yield the correct type, and unresolvable ones yield `unknown` with a warning |
 | **M4** TS generator | IR to TypeScript with full JSON semantics and the mirrored output tree | Golden files match byte for byte and pass `tsc --noEmit` in `strict` mode |
-| **M5** Wizard and Zod | Wizard, `nxtgo` key in `package.json`, Zod schemas from `validate` | Guided first run end to end in `examples/` |
+| **M5** Wizard and Zod | Wizard, `nxtgo` key in `package.json`, Zod schemas from `validate` | Guided first run end to end in `testdata/next/` |
 | **M6** Watch and check | `--watch`, `--check`, adjustment of `dev` and `build` scripts | `--check` fails in CI when types are out of date |
 | **M7** Packaging and launch | npm packages per platform, `go install`, README with a GIF demo, `0.1.0` release | `npx nxtgo` works on a clean macOS, Linux, and Windows machine |
 
@@ -44,7 +44,7 @@ Version 1 does one thing: Go to TypeScript and Zod for Next.js routes.
 
 ## Open questions
 
-1. Does Next accept handlers declared as `var POST = ...`, or only top-level functions? The docs (2026-12-08) only document top-level functions, so discovery looks for those. Verify against a real app in M1.
+1. Resolved 2026-12-08: Next ignores handlers declared as `var PUT = func(...)`. The example app answered 405 with no build error or warning, so discovery only looks for top-level functions, and nxtgo warns when it finds a `var` named after an HTTP method.
 2. Can handlers be generic or wrapped in middleware, and how will the analyzer detect them?
 3. How long does `go/packages` take on real projects? If it exceeds 1 second for 30 routes, caching is needed.
 4. Is the `// nxtgo:response` comment needed for v1, or are warnings enough?
