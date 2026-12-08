@@ -4,6 +4,7 @@ package tags
 import (
 	"reflect"
 	"strings"
+	"unicode"
 )
 
 type Tag struct {
@@ -26,6 +27,10 @@ func Parse(raw string) Tag {
 	}
 
 	name, options, _ := strings.Cut(value, ",")
+	if !validName(name) {
+		name = ""
+	}
+
 	tag := Tag{Name: name}
 
 	for option := range strings.SplitSeq(options, ",") {
@@ -40,4 +45,21 @@ func Parse(raw string) Tag {
 	}
 
 	return tag
+}
+
+// validName is encoding/json's isValidTag: letters, digits and most punctuation.
+func validName(name string) bool {
+	if name == "" {
+		return false
+	}
+
+	for _, character := range name {
+		switch {
+		case strings.ContainsRune("!#$%&()*+-./:;<=>?@[]^_{|}~ ", character):
+		case !unicode.IsLetter(character) && !unicode.IsDigit(character):
+			return false
+		}
+	}
+
+	return true
 }
