@@ -1,0 +1,17 @@
+name: Feature
+description: Support a handler pattern or improve the CLI
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you write today and what nxtgo does with it
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+    validations:
+      required: true

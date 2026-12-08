@@ -1,0 +1,69 @@
+# Engineering
+
+Architecture, stack, layout, and locked decisions. Code rules live in [code.md](./code.md).
+
+## Architecture
+
+The CLI is written entirely in Go, because `go/parser`, `go/types`, and `go/packages` exist only there and resolve aliases, generics, embedded structs, and constants the same way the compiler does. It is a single binary with no runtime dependencies, and the user already has Go installed because `route.go` requires it.
+
+The data flow is linear, and each stage lives in its own package:
+
+```
+discover → load → analyze → ir → jsonsem → gen/ts + gen/zod → writer
+  routes     types    handlers   model   JSON rules   generators     disk
+```
+
+## Repository layout
+
+Few folders. Every folder is one lowercase word, because Go package names are. Division happens by feature, then by file.
+
+```
+nxtgo/
+├── cmd/nxtgo/main.go        # only parses commands and delegates to internal/
+├── internal/
+│   ├── cli/                 # command wiring, flags, version
+│   ├── config/              # "nxtgo" key in package.json, and flags
+│   ├── wizard/              # interactive questions
+│   ├── discover/            # finds route.go and maps folder to route
+│   ├── load/                # go/parser + go/types, [id] and (group) folders
+│   ├── analyze/             # decode, encode, helpers, map literals, params, query
+│   ├── ir/                  # neutral model: routes, methods, types
+│   ├── jsonsem/             # encoding/json rules to TypeScript
+│   ├── gen/ts/              # type generator
+│   ├── gen/zod/             # schema generator
+│   ├── watch/               # fsnotify
+│   └── report/              # summary and warnings
+├── testdata/                # handler corpus and expected .ts files (golden)
+├── examples/                # example Next.js app with route.go
+├── npm/                     # wrapper package and per-platform binaries
+├── documentation/           # the single source of truth
+├── tools/                   # pinned dev tools (lefthook, golangci-lint) in their own module
+├── .github/                 # CI, templates, dependabot
+├── .agents/                 # AGENTS.md, rules, skills (source of truth for agents)
+└── .claude/                 # CLAUDE.md, settings, symlinks into .agents
+```
+
+Packages appear when their milestone starts, not before.
+
+## Stack
+
+| Need | Choice | Reason |
+| --- | --- | --- |
+| Parse and type-check Go | `go/parser`, `go/types`, `go/packages` | Official and exact |
+| Commands and flags | stdlib `flag` or `urfave/cli` | Few commands; Cobra would be overkill |
+| Interactive wizard | `charmbracelet/huh` | Clear prompts in a shadcn-like style |
+| Watch | `fsnotify` | Standard in Go |
+| Write TypeScript | Our own code (`strings.Builder` or `text/template`) | Deterministic output without depending on Prettier |
+| Tests | Golden files with the stdlib | Each JSON rule is a case |
+| Lint | `golangci-lint` v2 | One config, one command |
+| Git hooks | `lefthook` | Same tool as the other repos, runs from `go tool` |
+
+Dev tools are pinned in `tools/go.mod` and run with `go tool -modfile=tools/go.mod`. They never enter the product `go.mod`, which stays minimal. Every runtime dependency needs a justification in the pull request that adds it.
+
+## Locked decisions
+
+- 2026-12-08: Go module `github.com/francogalfre/nxtgo`, minimum Go 1.24 (the same floor `route.go` requires).
+- 2026-12-08: Documentation lives in `documentation/`, split by topic. The original PRD was split into these files and removed.
+- 2026-12-08: Dev tools in a separate `tools/` module so the product `go.mod` carries only runtime dependencies.
+- 2026-12-08: Commit types are `feature`, `fix`, `refactor`, `documentation`, `chore`, `ci`, `test`, `perf`, `build`, `revert`.
+- 2026-12-08: No `CLAUDE.md` or `AGENTS.md` in the repository root. They live in `.claude/` and `.agents/`.

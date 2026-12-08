@@ -1,0 +1,35 @@
+# Build outputs
+bin/
+dist/
+*.exe
+
+# Environment variables
+.env
+.env*.local
+
+# Node (npm wrapper, examples)
+node_modules
+*.tgz
+
+# IDEs and editors
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea
+*.swp
+*~
+.DS_Store
+
+# Testing
+coverage
+*.out
+
+# Logs and temp
+*.log
+tmp
+.cache
+.playwright-mcp
+
+# Claude Code worktrees
+.claude/worktrees
+.claude/settings.local.json

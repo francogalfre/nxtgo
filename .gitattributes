@@ -1,0 +1,5 @@
+.agents/skills/** linguist-vendored -diff
+.claude/skills/** linguist-vendored -diff
+
+skills-lock.json linguist-generated -diff
+tools/oxlint/anti-slop/** linguist-vendored

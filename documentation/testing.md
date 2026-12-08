@@ -1,0 +1,48 @@
+# Testing
+
+The quality metric is not the percentage of handlers covered; it is that **there is never an incorrect type without a warning**. An `unknown` with a warning is an acceptable result; an invented type that compiles and lies is not.
+
+## Handler corpus
+
+Before writing the analyzer, build a corpus in `testdata/` with about 12 real handler-writing styles, each with its expected `.ts` (golden file). It must include at least:
+
+1. Direct decode with `json.NewDecoder(r.Body).Decode(&x)` and response with `json.NewEncoder(w).Encode(v)`.
+2. Body read with `io.ReadAll` and `json.Unmarshal`, and response with `json.Marshal` + `w.Write`.
+3. Own helpers `writeJSON(w, status, v any)` and `readJSON`, one and two levels deep.
+4. Generic helpers `ReadJSON[T]` and `WriteJSON[T]`.
+5. Responses built from a `map[string]any{...}` literal with mixed values.
+6. Structs defined inside `route.go`, in sibling files, and in `internal/models`.
+7. A route inside an `[id]` folder and another inside a `(group)` folder, using `r.PathValue` and `ParamValues`.
+8. Several responses per status (200, 201, 400) with different shapes.
+9. Non-JSON responses: `text/plain`, binaries, redirects.
+10. An anonymous struct as the decode target.
+11. Types with a custom `MarshalJSON`, `time.Time`, `uuid.UUID`, and `sql.NullString`.
+12. A deliberately unresolvable case, which must produce `unknown` and a warning.
+
+The corpus is completed with handlers taken from real Go repos (for example the mailpit and multica handlers already reviewed), so we do not test only code written to fit the analyzer.
+
+## Test types
+
+| Type | What it verifies |
+| --- | --- |
+| Golden files | The exact output of each corpus case; changing an expected `.ts` requires justifying it in the pull request |
+| JSON semantics | Each row of the requirements table has a case that checks against what `encoding/json` actually produces |
+| Determinism | Running twice gives the same bytes, on Linux, macOS, and Windows |
+| TS compilation | The generated `.ts` files pass `tsc --noEmit` with `strict` enabled |
+| Warnings | Each unsupported pattern produces a warning with file, method, and reason |
+| End-to-end example | `examples/` is a real Next 16.5 app with `route.go`; in CI, nxtgo runs and the frontend is compiled |
+
+The JSON semantics test is the most important one: for each row, a Go test serializes a real value with `encoding/json` and checks that the resulting JSON matches the TypeScript type nxtgo generated. That turns the table from an opinion into a verified contract.
+
+## Conventions
+
+- Standard `testing` package, table-driven, `t.Run` per case, `t.Helper()` in helpers, `t.Parallel()` where safe.
+- Golden files live next to the case in `testdata/`. Update them with `go test ./... -update`, then review the diff by hand.
+- No network. No module mocking: pass a fake through the real interface.
+- Tests must pass on Linux, macOS, and Windows. Never hardcode path separators.
+
+## Quality criteria
+
+- Zero incorrect types without a warning across the whole corpus.
+- Every unsupported case emits `unknown` plus an actionable warning.
+- Tests run in CI on every push, on all three platforms.

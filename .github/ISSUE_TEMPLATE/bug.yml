@@ -1,0 +1,25 @@
+name: Bug
+description: nxtgo generated a wrong type, crashed, or did not warn
+labels: [bug]
+body:
+  - type: textarea
+    id: handler
+    attributes:
+      label: Go handler
+      description: The smallest route.go (and structs) that reproduces it
+      render: go
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual output
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: nxtgo, Go, Next.js, OS
+    validations:
+      required: true

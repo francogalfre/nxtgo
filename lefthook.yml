@@ -1,0 +1,42 @@
+pre-commit:
+  piped: true
+  jobs:
+    - name: branch
+      run: test "$(git branch --show-current)" != "main" || (echo "Commit on a branch, never on main." && exit 1)
+
+    - name: format
+      glob: "*.go"
+      run: make format
+      stage_fixed: true
+
+    - name: lint
+      glob: "*.go"
+      run: make lint
+
+    - name: em dash
+      exclude:
+        - ".agents/skills/**"
+        - ".claude/skills/**"
+        - "skills-lock.json"
+        - "tools/go.sum"
+      run: "! LC_ALL=C grep -lP '\\xE2\\x80\\x94' {staged_files}"
+
+    - name: file length
+      glob: "*.go"
+      run: "! wc -l {staged_files} | awk '$1 > 300 && $2 != \"total\" { print $2 \" has \" $1 \" lines (max 300)\" }' | grep ."
+
+commit-msg:
+  jobs:
+    - name: conventional commit
+      run: |
+        message=$(grep -v '^#' {1} | sed '/^[[:space:]]*$/d')
+        test "$(printf '%s\n' "$message" | wc -l)" -eq 1 || { echo "Commit message must be one line, no body, no footer."; exit 1; }
+        printf '%s' "$message" | grep -qE '^(feature|fix|refactor|documentation|chore|ci|test|perf|build|revert)\([a-z0-9-]+\): [a-z0-9].*[^.]$' || { echo "Format: type(scope): summary. Types: feature, fix, refactor, documentation, chore, ci, test, perf, build, revert."; exit 1; }
+        test "${#message}" -le 72 || { echo "Commit message must be at most 72 characters."; exit 1; }
+
+pre-push:
+  jobs:
+    - name: branch name
+      run: git branch --show-current | grep -qE '^(feature|fix|refactor|documentation|chore|ci|test|perf)/[a-z0-9]+(-[a-z0-9]+)*$' || (echo "Branch must be <type>/<what-it-does>, for example feature/route-discovery." && exit 1)
+    - name: test
+      run: make test
