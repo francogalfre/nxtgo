@@ -19,7 +19,7 @@ pre-commit:
         - ".claude/skills/**"
         - "skills-lock.json"
         - "tools/go.sum"
-      run: "! LC_ALL=C grep -lP '\\xE2\\x80\\x94' {staged_files}"
+      run: "! LC_ALL=C grep -l -F -e \"$(printf '\\342\\200\\224')\" {staged_files}"
 
     - name: file length
       glob: "*.go"

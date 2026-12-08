@@ -33,7 +33,7 @@ test:
 	go test -race ./...
 
 check-style:
-	@! git grep -IlP '\xE2\x80\x94' -- . ':!.agents/skills' ':!.claude/skills' ':!skills-lock.json' ':!tools/go.sum' || (echo "em dash found" && exit 1)
+	@! git grep -Il -F -e "$$(printf '\342\200\224')" -- . ':!.agents/skills' ':!.claude/skills' ':!skills-lock.json' ':!tools/go.sum' || (echo "em dash found" && exit 1)
 	@git ls-files -- '*.go' ':!.agents'  ':!.claude' | xargs wc -l | awk '$$1 > 300 && $$2 != "total" { print $$2 " has " $$1 " lines (max 300)"; bad=1 } END { exit bad }'
 
 check: check-format vet lint test check-style
