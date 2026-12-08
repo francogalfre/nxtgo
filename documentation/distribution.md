@@ -1,0 +1,29 @@
+# Distribution
+
+The main install is `npx nxtgo`, because the target audience already lives in npm, and the Go binary ships inside the package. It is also published for people who prefer the Go toolchain.
+
+| Channel | Command | For whom |
+| --- | --- | --- |
+| npm (primary) | `npx nxtgo` or `npm i -D nxtgo` | Next.js devs, who already use npm |
+| Go tool | `go get -tool github.com/francogalfre/nxtgo/cmd/nxtgo` and then `go tool nxtgo` | Those who want to pin the version in their `go.mod` |
+| Direct install | `go install github.com/francogalfre/nxtgo/cmd/nxtgo@latest` | Those who already use Go daily |
+
+## npm package with per-platform binaries
+
+Same pattern as esbuild and Turborepo: a lightweight `nxtgo` package in JavaScript declares one package per platform as `optionalDependencies` (for example `nxtgo-darwin-arm64`, `nxtgo-linux-x64`, `nxtgo-win32-x64`), each containing the compiled binary. npm installs only the one that matches the system, and the wrapper runs it. Releases are built with GoReleaser from GitHub Actions when a tag is created.
+
+Minimum platforms: macOS arm64 and x64, Linux x64 and arm64, Windows x64.
+
+## The name
+
+- **`nxtgo` on npm:** free as of 2026-12-08 (checked against the registry). Other names evaluated were taken: `nextgo` and `gonext` are empty placeholder packages someone reserved, and the `@nextgo` scope is also taken.
+- **Domain:** `nxtgo.dev` was available at about 13 USD as of 2026-12-08.
+- **GitHub:** the repo exists at github.com/francogalfre/nxtgo.
+
+**Pending, needs Franco:** publish a minimal `0.0.1` on npm to reserve the name. A name that is free today may not be free tomorrow. This requires Franco to log in to npm; the agent never publishes without confirmation.
+
+## Versioning
+
+- Version `0.x` until `route.go` stops being experimental in Next.js.
+- Strict semver for the output format: changing the names of generated types is a breaking change.
+- A `CHANGELOG.md` generated from the conventional commits.
