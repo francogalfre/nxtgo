@@ -26,6 +26,17 @@ func writeFile(t *testing.T, path string) {
 	}
 }
 
+func tempApp(t *testing.T) string {
+	t.Helper()
+
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return filepath.Join(root, "app")
+}
+
 func baseNames(paths []string) []string {
 	names := make([]string, 0, len(paths))
 	for _, path := range paths {

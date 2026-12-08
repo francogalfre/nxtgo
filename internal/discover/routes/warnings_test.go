@@ -20,7 +20,7 @@ func TestRoutesRejectsDuplicateOutputPaths(t *testing.T) {
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			app := filepath.Join(t.TempDir(), "app")
+			app := tempApp(t)
 			for _, folder := range testCase.folders {
 				writeFile(t, filepath.Join(app, filepath.FromSlash(folder), "route.go"))
 			}
@@ -60,7 +60,7 @@ func TestRoutesWarnsOnExcludedRoute(t *testing.T) {
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			app := filepath.Join(t.TempDir(), "app")
+			app := tempApp(t)
 
 			folder := filepath.Join(app, "api", "x")
 			if err := os.MkdirAll(folder, 0o750); err != nil {
