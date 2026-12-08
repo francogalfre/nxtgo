@@ -31,6 +31,7 @@ func (converter *Converter) named(named *types.Named, at site) jsonsem.Type {
 	reference := jsonsem.Type{Kind: jsonsem.KindRef, Name: converter.declarationName(object), Package: object.Pkg().Path()}
 
 	converter.declare(named.Origin())
+	converter.reach(jsonsem.Key{Package: reference.Package, Name: reference.Name})
 
 	for argument := range named.TypeArgs().Types() {
 		reference.Items = append(reference.Items, converter.convert(argument, at))
@@ -48,6 +49,15 @@ func (converter *Converter) declare(origin *types.Named) {
 	}
 
 	converter.declarations[declaration.Key()] = declaration
+
+	outer := converter.log
+	inner := converter.logs[declaration.Key()]
+	converter.log = &inner
+
+	defer func() {
+		converter.logs[declaration.Key()] = inner
+		converter.log = outer
+	}()
 
 	for parameter := range origin.TypeParams().TypeParams() {
 		declaration.Params = append(declaration.Params, parameter.Obj().Name())

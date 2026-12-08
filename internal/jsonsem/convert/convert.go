@@ -15,41 +15,28 @@ type site struct {
 
 type Converter struct {
 	declarations map[jsonsem.Key]*jsonsem.Declaration
-	pending      []jsonsem.Warning
-	reported     map[jsonsem.Warning]bool
+	pending      []event
+	logs         map[jsonsem.Key][]event
+	log          *[]event
 	localNames   map[*types.TypeName]string
 	localUsed    map[jsonsem.Key]bool
 }
 
 func New() *Converter {
-	return &Converter{
+	converter := &Converter{
 		declarations: make(map[jsonsem.Key]*jsonsem.Declaration),
-		reported:     make(map[jsonsem.Warning]bool),
+		logs:         make(map[jsonsem.Key][]event),
 		localNames:   make(map[*types.TypeName]string),
 		localUsed:    make(map[jsonsem.Key]bool),
 	}
+	converter.log = &converter.pending
+
+	return converter
 }
 
 // Declaration returns a named type collected by an earlier conversion.
 func (converter *Converter) Declaration(key jsonsem.Key) jsonsem.Declaration {
 	return *converter.declarations[key]
-}
-
-// Warnings returns the warnings raised since the last call, each reported once.
-func (converter *Converter) Warnings() []jsonsem.Warning {
-	taken := converter.pending
-	converter.pending = nil
-
-	return taken
-}
-
-func (converter *Converter) warn(warning jsonsem.Warning) {
-	if converter.reported[warning] {
-		return
-	}
-
-	converter.reported[warning] = true
-	converter.pending = append(converter.pending, warning)
 }
 
 func (converter *Converter) convert(goType types.Type, at site) jsonsem.Type {

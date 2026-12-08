@@ -1,0 +1,6 @@
+app/api/first/route.go GET: field Int64 of NullInt64 is a number but int64 can lose precision above 2^53
+  add the ",string" tag to send it as a string, or keep the value below 2^53
+app/api/first/route.go POST: field Int64 of NullInt64 is a number but int64 can lose precision above 2^53
+  add the ",string" tag to send it as a string, or keep the value below 2^53
+app/api/second/route.go GET: field Int64 of NullInt64 is a number but int64 can lose precision above 2^53
+  add the ",string" tag to send it as a string, or keep the value below 2^53
