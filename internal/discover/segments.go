@@ -25,8 +25,23 @@ type Param struct {
 	Kind ParamKind
 }
 
+// dynamicForms are the only bracket forms Next.js accepts. The longest prefix comes first.
+var dynamicForms = []struct {
+	prefix string
+	suffix string
+	kind   ParamKind
+}{
+	{"[[...", "]]", ParamOptionalCatchAll},
+	{"[...", "]", ParamCatchAll},
+	{"[", "]", ParamSingle},
+}
+
+// paramNameChars are the characters a dynamic segment name may use.
+const paramNameChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+
 // mapSegments turns a folder path relative to app/ into an output path and its params.
-func mapSegments(relativeDirectory string) (string, []Param, error) {
+// directory is the absolute folder, named in errors so the user can find it.
+func mapSegments(directory, relativeDirectory string) (string, []Param, error) {
 	if relativeDirectory == "." {
 		return "", nil, nil
 	}
@@ -37,13 +52,18 @@ func mapSegments(relativeDirectory string) (string, []Param, error) {
 			continue
 		}
 		kept = append(kept, segment)
-		param, ok, err := parseParam(segment)
-		if err != nil {
-			return "", nil, err
+		if !strings.ContainsAny(segment, "[]") {
+			continue
 		}
-		if ok {
-			params = append(params, param)
+		param, ok := parseParam(segment)
+		if !ok {
+			return "", nil, fmt.Errorf(
+				"invalid dynamic segment %q in %s: use [name], [...name] or [[...name]]",
+				segment,
+				directory,
+			)
 		}
+		params = append(params, param)
 	}
 	return path.Join(kept...), params, nil
 }
@@ -52,21 +72,25 @@ func isGroupSegment(segment string) bool {
 	return strings.HasPrefix(segment, "(") && strings.HasSuffix(segment, ")")
 }
 
-func parseParam(segment string) (Param, bool, error) {
-	if !strings.HasPrefix(segment, "[") {
-		return Param{}, false, nil
+// parseParam returns the param of a bracket segment; ok is false when it is not a valid form.
+func parseParam(segment string) (Param, bool) {
+	for _, form := range dynamicForms {
+		if strings.HasPrefix(segment, form.prefix) && strings.HasSuffix(segment, form.suffix) {
+			name := segment[len(form.prefix) : len(segment)-len(form.suffix)]
+			return Param{Name: name, Kind: form.kind}, isParamName(name)
+		}
 	}
-	kind, name := ParamSingle, ""
-	switch {
-	case strings.HasPrefix(segment, "[[...") && strings.HasSuffix(segment, "]]"):
-		kind, name = ParamOptionalCatchAll, segment[len("[[..."):len(segment)-2]
-	case strings.HasPrefix(segment, "[...") && strings.HasSuffix(segment, "]"):
-		kind, name = ParamCatchAll, segment[len("[..."):len(segment)-1]
-	case strings.HasSuffix(segment, "]"):
-		name = segment[1 : len(segment)-1]
-	}
+	return Param{}, false
+}
+
+func isParamName(name string) bool {
 	if name == "" {
-		return Param{}, false, fmt.Errorf("invalid dynamic segment %q: expected [name], [...name] or [[...name]]", segment)
+		return false
 	}
-	return Param{Name: name, Kind: kind}, true, nil
+	for _, char := range name {
+		if !strings.ContainsRune(paramNameChars, char) {
+			return false
+		}
+	}
+	return true
 }

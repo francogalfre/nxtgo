@@ -59,11 +59,13 @@ func Routes(appDirectory string) ([]Route, error) {
 		if entry.Name() != routeFileName {
 			return nil
 		}
-		route, routeErr := buildRoute(absoluteApp, filepath.Dir(path))
+		route, isRoute, routeErr := buildRoute(absoluteApp, filepath.Dir(path))
 		if routeErr != nil {
 			return routeErr
 		}
-		routes = append(routes, route)
+		if isRoute {
+			routes = append(routes, route)
+		}
 		return nil
 	}
 	if err := filepath.WalkDir(absoluteApp, walk); err != nil {
@@ -87,18 +89,24 @@ func skipIfIgnored(appDirectory, path string, entry fs.DirEntry) error {
 	return nil
 }
 
-func buildRoute(appDirectory, directory string) (Route, error) {
+// buildRoute reports whether directory holds a route. A route.go that its build constraints exclude
+// is not compiled by Go or Next, so its folder is not a route and is skipped.
+func buildRoute(appDirectory, directory string) (Route, bool, error) {
+	matches, err := matchesBuildContext(directory, routeFileName)
+	if err != nil || !matches {
+		return Route{}, false, err
+	}
 	relative, err := filepath.Rel(appDirectory, directory)
 	if err != nil {
-		return Route{}, fmt.Errorf("relate %s to %s: %w", directory, appDirectory, err)
+		return Route{}, false, fmt.Errorf("relate %s to %s: %w", directory, appDirectory, err)
 	}
-	outputPath, params, err := mapSegments(relative)
+	outputPath, params, err := mapSegments(directory, relative)
 	if err != nil {
-		return Route{}, err
+		return Route{}, false, err
 	}
 	goFiles, err := compiledGoFiles(directory)
 	if err != nil {
-		return Route{}, err
+		return Route{}, false, err
 	}
-	return Route{Directory: directory, OutputPath: outputPath, Params: params, GoFiles: goFiles}, nil
+	return Route{Directory: directory, OutputPath: outputPath, Params: params, GoFiles: goFiles}, true, nil
 }

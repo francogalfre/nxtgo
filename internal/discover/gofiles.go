@@ -12,7 +12,16 @@ import (
 // generatedFilePrefix is reserved for code that Next generates next to route.go.
 const generatedFilePrefix = "zz_next_route_"
 
-// compiledGoFiles lists the .go files Go would compile in directory, always including route.go.
+// matchesBuildContext reports whether Go compiles the file name in directory for the current GOOS, GOARCH and tags.
+func matchesBuildContext(directory, name string) (bool, error) {
+	matches, err := build.Default.MatchFile(directory, name)
+	if err != nil {
+		return false, fmt.Errorf("check build constraints of %s: %w", filepath.Join(directory, name), err)
+	}
+	return matches, nil
+}
+
+// compiledGoFiles lists the .go files Go would compile in directory.
 func compiledGoFiles(directory string) ([]string, error) {
 	entries, err := os.ReadDir(directory)
 	if err != nil {
@@ -24,12 +33,11 @@ func compiledGoFiles(directory string) ([]string, error) {
 		if entry.IsDir() || !isCandidateGoFile(name) {
 			continue
 		}
-		matches, matchErr := build.Default.MatchFile(directory, name)
+		matches, matchErr := matchesBuildContext(directory, name)
 		if matchErr != nil {
-			return nil, fmt.Errorf("check build constraints of %s: %w", filepath.Join(directory, name), matchErr)
+			return nil, matchErr
 		}
-		// route.go is the route itself, so it stays even when its constraints exclude it.
-		if matches || name == routeFileName {
+		if matches {
 			files = append(files, filepath.Join(directory, name))
 		}
 	}
