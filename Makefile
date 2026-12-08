@@ -1,5 +1,9 @@
 GO_TOOL := go tool -modfile=tools/go.mod
 
+# Keep Go build temp files off a small root partition.
+export GOTMPDIR ?= $(HOME)/.cache/nxtgo/tmp
+$(shell mkdir -p $(GOTMPDIR))
+
 .PHONY: setup build run lint format check-format vet test check-style check
 
 setup:

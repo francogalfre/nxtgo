@@ -6,12 +6,12 @@ pre-commit:
 
     - name: format
       glob: "*.go"
-      run: go tool -modfile=tools/go.mod golangci-lint fmt {staged_files}
+      run: make format
       stage_fixed: true
 
     - name: lint
       glob: "*.go"
-      run: go tool -modfile=tools/go.mod golangci-lint run
+      run: make lint
 
     - name: em dash
       exclude:
@@ -39,4 +39,4 @@ pre-push:
     - name: branch name
       run: git branch --show-current | grep -qE '^(feature|fix|refactor|documentation|chore|ci|test|perf)/[a-z0-9]+(-[a-z0-9]+)*$' || (echo "Branch must be <type>/<what-it-does>, for example feature/route-discovery." && exit 1)
     - name: test
-      run: go test ./...
+      run: make test
