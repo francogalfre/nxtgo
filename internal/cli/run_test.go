@@ -26,6 +26,7 @@ func TestRun(t *testing.T) {
 			if gotExitCode != test.wantExitCode {
 				t.Errorf("exit code = %d, want %d", gotExitCode, test.wantExitCode)
 			}
+
 			if standardOutput.String() != test.wantStdoutText {
 				t.Errorf("stdout = %q, want %q", standardOutput.String(), test.wantStdoutText)
 			}

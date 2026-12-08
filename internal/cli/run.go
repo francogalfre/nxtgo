@@ -13,7 +13,6 @@ const (
 	exitUsage   = 2
 )
 
-// Run executes the CLI and returns the process exit code.
 func Run(arguments []string, standardOutput, standardError io.Writer, version string) int {
 	flags := flag.NewFlagSet("nxtgo", flag.ContinueOnError)
 	flags.SetOutput(standardError)
@@ -28,6 +27,7 @@ func Run(arguments []string, standardOutput, standardError io.Writer, version st
 		if _, err := fmt.Fprintf(standardOutput, "nxtgo %s\n", version); err != nil {
 			return exitFailure
 		}
+
 		return exitSuccess
 	}
 

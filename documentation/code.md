@@ -11,11 +11,15 @@ The goal: a stranger can read the whole CLI in an afternoon. Long explicit names
 
 ## Files and folders
 
-- **Folders are one lowercase word** (Go package rule). Few folders: split by feature, not by layer.
+- **Each package is split into subfolders by concern**, like the folders of a TypeScript project. The parent folder holds what the whole package shares (types, constants, small pure helpers) and imports none of its subfolders.
+- **Each subfolder is a package named after what it does**: one lowercase word, such as `segments`, `gofiles`, `imports`. Never `helpers`, `utils`, `common`, `controllers` or `misc`. A subfolder imports the parent for the shared pieces.
+- **Orchestration lives in its own subfolder** (`discover/routes`, `load/program`) and calls the other subfolders. Callers import that subfolder.
+- Go forbids import cycles, so a subfolder never imports its parent's subfolders back: it never imports a sibling that imports it.
+- Split a package once it has more than about four source files or mixes concerns.
 - **Files are lowercase, named after what they do**: `decode.go`, `known.go`. Use an underscore only where Go demands it (`_test.go`).
-- **300 lines per file, maximum. Aim for under 150.** When a file grows, split it into more files or a sub-package.
+- **300 lines per file, maximum. Aim for under 150.** When a file grows, split it into more files or a subfolder.
 - **One concept per file.** A file exports its concept and its private helpers, nothing else.
-- Tests mirror the source: `decode.go` has `decode_test.go` next to it.
+- Tests mirror the source: `decode.go` has `decode_test.go` next to it, in the same subfolder.
 
 ## Names
 
@@ -41,9 +45,41 @@ The goal: a stranger can read the whole CLI in an afternoon. Long explicit names
 
 ## Comments
 
-- Comments explain why, never what. If a comment restates the code, delete it.
-- Exported identifiers get a doc comment that starts with their name.
+- Comments are rare. A function gets one only when its name and signature do not explain it, and then it is one short line.
+- Every package keeps a one-line package comment.
+- Never restate the code. Explain why, not what.
 - No commented-out code. No TODO without an issue number.
+
+## Spacing
+
+Put a blank line between every logical step. Only these stay together: a statement with the `if err != nil` that checks it, and the few lines that form one tiny step (for example `name := entry.Name()` followed by the `if` that uses `name`). Always leave a blank line after the closing `}` of a block when more code follows, and before a block that does not use the line above. A short final `return` may stay with the statement above it. The `wsl_v5` linter enforces this.
+
+```go
+entries, err := os.ReadDir(directory)
+if err != nil {
+    return nil, fmt.Errorf("read route folder %s: %w", directory, err)
+}
+
+var files []string
+for _, entry := range entries {
+    name := entry.Name()
+    if entry.IsDir() || !isCandidateGoFile(name) {
+        continue
+    }
+
+    matches, matchErr := matchesBuildContext(directory, name)
+    if matchErr != nil {
+        return nil, matchErr
+    }
+
+    if matches {
+        files = append(files, filepath.Join(directory, name))
+    }
+}
+
+sort.Strings(files)
+return files, nil
+```
 
 ## Types
 
