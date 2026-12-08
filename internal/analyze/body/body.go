@@ -16,7 +16,13 @@ func Find(fileSet *token.FileSet, method string, handler *flow.Frame) (*analyze.
 
 	var warnings []analyze.Warning
 
+	var firstRead *ast.CallExpr
+
 	handler.Calls(func(frame *flow.Frame, call *ast.CallExpr) {
+		if firstRead == nil && readsBody(frame, call) {
+			firstRead = call
+		}
+
 		if found != nil {
 			return
 		}
@@ -34,7 +40,26 @@ func Find(fileSet *token.FileSet, method string, handler *flow.Frame) (*analyze.
 		}
 	})
 
+	if found == nil && firstRead != nil {
+		warnings = append(warnings, analyze.Warning{
+			Position: fileSet.Position(firstRead.Pos()), Method: method,
+			Message: "request body is read but its type is unknown",
+			Hint:    "decode it with json.NewDecoder(r.Body).Decode(&value) or json.Unmarshal into a concrete type",
+		})
+	}
+
 	return found, warnings
+}
+
+// readsBody is true for a call that receives r.Body as an argument.
+func readsBody(frame *flow.Frame, call *ast.CallExpr) bool {
+	for _, argument := range call.Args {
+		if mentionsBody(frame, argument) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func unknownWarning(

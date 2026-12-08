@@ -51,13 +51,20 @@ func bytesReadFromBody(frame *flow.Frame, data ast.Expr) bool {
 		mentionsBody(tracedFrame, reading.Args[0])
 }
 
-// mentionsBody accepts r.Body alone or wrapped in io.LimitReader and http.MaxBytesReader.
+// mentionsBody accepts r.Body alone or wrapped in io.LimitReader and http.MaxBytesReader, through variables and parameters.
 func mentionsBody(frame *flow.Frame, expr ast.Expr) bool {
 	found := false
 
 	ast.Inspect(expr, func(node ast.Node) bool {
-		selector, ok := node.(*ast.SelectorExpr)
-		if ok && selector.Sel.Name == "Body" && analyze.IsNamed(frame.Info.TypeOf(selector.X), "net/http", "Request") {
+		nested, isExpression := node.(ast.Expr)
+		if !isExpression {
+			return !found
+		}
+
+		tracedFrame, traced := frame.Trace(nested)
+
+		selector, ok := traced.(*ast.SelectorExpr)
+		if ok && selector.Sel.Name == "Body" && analyze.IsNamed(tracedFrame.Info.TypeOf(selector.X), "net/http", "Request") {
 			found = true
 		}
 
