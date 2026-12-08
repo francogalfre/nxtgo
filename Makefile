@@ -6,8 +6,10 @@ $(shell mkdir -p $(GOTMPDIR))
 
 .PHONY: setup build run lint format check-format vet test check-style check
 
+# Build lefthook to a stable path: hooks remember the binary location, and the Go build cache is not stable.
 setup:
-	$(GO_TOOL) lefthook install
+	go build -modfile=tools/go.mod -o bin/lefthook github.com/evilmartians/lefthook/v2
+	bin/lefthook install
 
 build:
 	go build -o bin/nxtgo ./cmd/nxtgo
