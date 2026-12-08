@@ -16,15 +16,17 @@ The promise is `npx nxtgo` and you are done: the frontend gets the types of the 
 
 ## Next.js route.go
 
-Next.js 16.5 (2026-12-02) added `route.go` as an experimental feature: it lets you write Route Handlers in Go with `net/http`, and today there is no official way to share their types with the TypeScript frontend. Everything below reflects the documentation as of 2026-12-08. It is experimental and may change, so re-read the official docs before milestone M2: https://nextjs.org/docs/app/api-reference/file-conventions/route-go
+Next.js 16.5 (2026-12-02) added `route.go` as an experimental feature: it lets you write Route Handlers in Go with `net/http`, and today there is no official way to share their types with the TypeScript frontend. Everything below was checked against the official page on 2026-12-08 (page last updated 2026-12-06; it names no Next.js version and says the feature is not recommended for production): https://nextjs.org/docs/app/api-reference/file-conventions/route-go
 
-- **Activation:** `experimental.goRoutes: true` in the Next config, Turbopack required, Go 1.24 or later on the PATH, CGO disabled.
-- **Location:** a `route.go` can live in any folder under `app/`. Its package cannot be `main`.
-- **Handlers:** top-level functions `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS` with signature `(w http.ResponseWriter, r *http.Request)`, declared inside `route.go`.
-- **Structs and helpers:** they can live in `route.go`, in sibling `.go` files in the same folder (same package, no import), or in local and `internal` packages. All routes must belong to the same Go module.
+- **Activation:** `experimental.goRoutes: true` in the Next config (the same flag enables `proxy.go`). Turbopack is required, webpack is unsupported. Go 1.24 or later on the PATH, or `TURBOPACK_GO` pointing to the executable. Builds use CGO disabled and target the host platform. `next start` needs no Go compiler.
+- **Location:** a `route.go` can live in any folder under `app/`. It is an ordinary Go package; every docs example uses `package route`. It cannot be `package main`, because Next generates the entrypoint and imports the route directory.
+- **Handlers:** top-level functions `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS` with signature `(w http.ResponseWriter, r *http.Request)` and no return value, declared inside `route.go`. Functions declared only in sibling files are not registered. The docs say nothing about `var GET = ...`, methods or wrapped handlers, so nxtgo treats them as unsupported. `HEAD` falls back to `GET`, `OPTIONS` answers 204 with an `Allow` header, other methods answer 405.
+- **Structs and helpers:** they can live in `route.go`, in sibling `.go` files in the same folder (same package, no import), or in local and `internal` packages imported through the module path. Go's normal file selection applies: build constraints, platform suffixes and `_test.go` files are excluded, and excluded files may use any package name.
+- **Module:** every route directory belongs to the same Go module, or none of them has a `go.mod`. A `go.mod` is only required to import packages such as `nextjs.org/go/proxy`; `next dev` and `next build` add the `nextjs.org/go` requirement and a local replacement. Unsupported: workspaces, vendoring, source symlinks, versioned replacements and directory replacements outside `turbopack.root`.
 - **Special folders:** folders with brackets or parentheses (`[id]`, `(group)`) are compiled from a virtual directory and are not valid Go import paths.
-- **Parameters:** Next generates the helper `ParamValues(r, "slug")`; `r.PathValue` also works.
-- **Build:** `next build` compiles all routes into a single executable; in dev, each route is compiled separately. Dependencies must already be in the module cache, because the build downloads nothing.
+- **Parameters:** `r.PathValue("slug")` returns the decoded value, with catch-all segments joined by `/`. Next also generates an in-package helper `ParamValues(r, "slug") []string`: one value for a single segment, one value per segment for a catch-all, and `nil` for an absent optional catch-all.
+- **Generated code:** `zz_next_route_*.go` names are reserved for generated code. The `ParamValues` helper only exists at build time: plain `go run`, `go test` or `go/types` on the source see it as undeclared.
+- **Build:** `next build` compiles all routes into a single executable; in dev, each route is compiled separately. Dependencies must already be in the module cache, because the build downloads nothing and never modifies `go.sum`.
 
 The gap is concrete: Go and TypeScript share no types, so every struct that travels through a route is rewritten by hand.
 

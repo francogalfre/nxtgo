@@ -44,7 +44,7 @@ Version 1 does one thing: Go to TypeScript and Zod for Next.js routes.
 
 ## Open questions
 
-1. Does Next accept handlers declared as `var POST = ...`, or only top-level functions? This defines what discovery looks for.
+1. Does Next accept handlers declared as `var POST = ...`, or only top-level functions? The docs (2026-12-08) only document top-level functions, so discovery looks for those. Verify against a real app in M1.
 2. Can handlers be generic or wrapped in middleware, and how will the analyzer detect them?
 3. How long does `go/packages` take on real projects? If it exceeds 1 second for 30 routes, caching is needed.
 4. Is the `// nxtgo:response` comment needed for v1, or are warnings enough?
