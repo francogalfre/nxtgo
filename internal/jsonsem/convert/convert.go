@@ -5,6 +5,7 @@ import (
 	"go/types"
 
 	"github.com/francogalfre/nxtgo/internal/jsonsem"
+	"github.com/francogalfre/nxtgo/internal/jsonsem/known"
 )
 
 // site says where a type was found, so warnings can name the field and its owner.
@@ -54,11 +55,15 @@ func (converter *Converter) convert(goType types.Type, at site) jsonsem.Type {
 	case *types.Map:
 		return converter.mapping(typed, at)
 	case *types.Struct:
+		if marshaler := known.Marshaler(typed); marshaler != "" {
+			return converter.marshalerType("an anonymous struct", marshaler, at)
+		}
+
 		return jsonsem.Type{Kind: jsonsem.KindObject, Fields: converter.structFields(typed, at.owner)}
 	case *types.TypeParam:
 		return jsonsem.Type{Kind: jsonsem.KindParam, Name: typed.Obj().Name()}
 	case *types.Interface:
-		return jsonsem.Type{Kind: jsonsem.KindUnknown}
+		return converter.interfaceType(typed, at)
 	}
 
 	converter.unsupported(goType, at)

@@ -12,7 +12,7 @@ import (
 func (converter *Converter) named(named *types.Named, at site) jsonsem.Type {
 	object := named.Obj()
 	if object.Pkg() == nil {
-		return jsonsem.Type{Kind: jsonsem.KindUnknown}
+		return converter.interfaceType(named, at)
 	}
 
 	if fixed, ok := known.Lookup(named); ok {
@@ -20,12 +20,11 @@ func (converter *Converter) named(named *types.Named, at site) jsonsem.Type {
 	}
 
 	if marshaler := known.Marshaler(named); marshaler != "" {
-		converter.warn(jsonsem.Warning{
-			Message: describe(at) + " is unknown",
-			Hint:    object.Name() + " has a custom " + marshaler + "; add it to the known types or annotate the handler",
-		})
+		return converter.marshalerType(object.Name(), marshaler, at)
+	}
 
-		return jsonsem.Type{Kind: jsonsem.KindUnknown}
+	if _, isInterface := named.Underlying().(*types.Interface); isInterface {
+		return converter.interfaceType(named, at)
 	}
 
 	reference := jsonsem.Type{Kind: jsonsem.KindRef, Name: converter.declarationName(object), Package: object.Pkg().Path()}

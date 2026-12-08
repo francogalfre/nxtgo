@@ -69,12 +69,11 @@ func (converter *Converter) mapping(mapping *types.Map, at site) jsonsem.Type {
 	return jsonsem.Nullable(jsonsem.Type{Kind: jsonsem.KindRecord, Items: []jsonsem.Type{element}})
 }
 
+// validKey follows encoding/json: string and integer kinds, or MarshalText on the key itself.
 func validKey(key types.Type) bool {
-	if named, ok := types.Unalias(key).(*types.Named); ok && known.Marshaler(named) == "MarshalText" {
+	if basic, ok := key.Underlying().(*types.Basic); ok && basic.Info()&(types.IsString|types.IsInteger) != 0 {
 		return true
 	}
 
-	basic, ok := key.Underlying().(*types.Basic)
-
-	return ok && basic.Info()&(types.IsString|types.IsInteger) != 0
+	return known.TextMarshaler(key)
 }
