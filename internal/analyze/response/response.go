@@ -18,12 +18,13 @@ type result struct {
 	method    string
 	responses []analyze.Response
 	warnings  []analyze.Warning
-	seen      map[string]bool
+	seen      map[string]int
+	warned    map[string]bool
 }
 
 // Find walks the handler in source order, tracking the status and Content-Type set on the current path.
 func Find(fileSet *token.FileSet, method string, handler *flow.Frame) ([]analyze.Response, []analyze.Warning) {
-	collected := &result{fileSet: fileSet, method: method, seen: make(map[string]bool)}
+	collected := &result{fileSet: fileSet, method: method, seen: make(map[string]int), warned: make(map[string]bool)}
 
 	ast.Walk(&scope{result: collected, frame: handler}, handler.Body)
 
@@ -44,11 +45,13 @@ func effectiveStatus(response analyze.Response) int {
 
 func (collected *result) add(response analyze.Response) {
 	key := fmt.Sprintf("%d|%d|%s|%v", response.Status, response.Kind, typeString(response.Value.Type), response.Value.Fields)
-	if collected.seen[key] {
+	if position, duplicate := collected.seen[key]; duplicate {
+		collected.responses[position].Value.NonNil = collected.responses[position].Value.NonNil && response.Value.NonNil
+
 		return
 	}
 
-	collected.seen[key] = true
+	collected.seen[key] = len(collected.responses)
 	collected.responses = append(collected.responses, response)
 }
 

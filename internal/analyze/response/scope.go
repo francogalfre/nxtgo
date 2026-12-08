@@ -2,27 +2,41 @@ package response
 
 import (
 	"go/ast"
-	"go/types"
-	"strings"
 
-	"github.com/francogalfre/nxtgo/internal/analyze"
 	"github.com/francogalfre/nxtgo/internal/analyze/flow"
 )
 
-// scope is the state of one code path: a block gets a copy, so a status set in a branch never leaks out.
+const unknownContentType = "?"
+
+// scope is the state of one code path: a block gets a copy and merges back only what is certain.
 type scope struct {
 	*result
-	frame       *flow.Frame
-	status      int
-	contentType string
+	frame         *flow.Frame
+	status        int
+	statusUnknown bool
+	contentType   string
 }
 
 func (current *scope) Visit(node ast.Node) ast.Visitor {
 	switch typed := node.(type) {
-	case *ast.BlockStmt, *ast.CaseClause, *ast.CommClause:
-		inner := *current
+	case *ast.BlockStmt:
+		return current.branch(typed.List)
+	case *ast.CaseClause:
+		for _, expression := range typed.List {
+			ast.Walk(current, expression)
+		}
 
-		return &inner
+		return current.branch(typed.Body)
+	case *ast.CommClause:
+		return current.branch(typed.Body)
+	case *ast.DeferStmt:
+		current.deferred(typed.Call)
+
+		return nil
+	case *ast.GoStmt:
+		current.deferred(typed.Call)
+
+		return nil
 	case *ast.CallExpr:
 		current.call(typed)
 	}
@@ -30,66 +44,69 @@ func (current *scope) Visit(node ast.Node) ast.Visitor {
 	return current
 }
 
-func (current *scope) call(call *ast.CallExpr) {
-	function := current.frame.Callee(call)
-	if function == nil {
+func (current *scope) branch(statements []ast.Stmt) ast.Visitor {
+	inner := *current
+
+	for _, statement := range statements {
+		ast.Walk(&inner, statement)
+	}
+
+	current.absorb(&inner, endsPath(statements))
+
+	return nil
+}
+
+// absorb keeps the status and Content-Type of a block that falls through only when they did not change.
+func (current *scope) absorb(inner *scope, endsPath bool) {
+	if endsPath {
 		return
 	}
 
-	if current.known(call, function) {
-		return
+	if inner.status != current.status || inner.statusUnknown {
+		current.statusUnknown = true
 	}
 
-	if child, entered := current.frame.Enter(call); entered {
-		inner := *current
-		inner.frame = child
-
-		ast.Walk(&inner, child.Body)
+	if inner.contentType != current.contentType {
+		current.contentType = unknownContentType
 	}
 }
 
-// known handles the standard library calls that write a response and reports whether it did.
-func (current *scope) known(call *ast.CallExpr, function *types.Func) bool {
-	name := function.Name()
-	selector, isSelector := call.Fun.(*ast.SelectorExpr)
-
-	var receiver types.Type
-	if isSelector {
-		receiver = current.frame.Type(selector.X)
-	}
-
-	switch {
-	case analyze.IsFunction(function, "net/http", "Error") && len(call.Args) == 3:
-		current.addWithStatus(analyze.KindText, call.Args[2])
-	case analyze.IsFunction(function, "net/http", "Redirect") && len(call.Args) == 4:
-		current.addWithStatus(analyze.KindNone, call.Args[3])
-	case function.Pkg() != nil && function.Pkg().Path() == "fmt" && strings.HasPrefix(name, "Fprint") && current.writesToResponse(call):
-		current.addWithStatus(analyze.KindText, nil)
-	case isSelector && name == "WriteHeader" && isResponseWriter(receiver) && len(call.Args) == 1:
-		current.status, _ = current.frame.ConstInt(call.Args[0])
-	case isSelector && (name == "Set" || name == "Add") && len(call.Args) == 2:
-		current.rememberContentType(selector, call)
-	case isSelector && name == "Encode" && isEncoder(receiver) && len(call.Args) == 1:
-		current.addJSON(current.frame, call.Args[0], call)
-	case isSelector && name == "Write" && isResponseWriter(receiver) && len(call.Args) == 1:
-		current.write(call)
-	default:
+func endsPath(statements []ast.Stmt) bool {
+	if len(statements) == 0 {
 		return false
 	}
 
-	return true
-}
+	switch last := statements[len(statements)-1].(type) {
+	case *ast.ReturnStmt:
+		return true
+	case *ast.ExprStmt:
+		call, ok := last.X.(*ast.CallExpr)
+		if !ok {
+			return false
+		}
 
-func (current *scope) addWithStatus(kind analyze.Kind, statusExpr ast.Expr) {
-	status := current.status
+		identifier, named := call.Fun.(*ast.Ident)
 
-	if statusExpr != nil {
-		status, _ = current.frame.ConstInt(statusExpr)
+		return named && identifier.Name == "panic"
 	}
 
-	current.add(analyze.Response{Status: status, Kind: kind})
+	return false
 }
 
-func (current *scope) writesToResponse(call *ast.CallExpr) bool {
-	return len(call.Args) > 0 && isResponseWriter(current.frame.Type(call.Args[0]))
+// deferred warns when a deferred or concurrent call may write, since it does not run in source order.
+func (current *scope) deferred(call *ast.CallExpr) {
+	touches := false
+
+	ast.Inspect(call, func(node ast.Node) bool {
+		if expression, ok := node.(ast.Expr); ok && carriesWriter(current.frame.Type(expression)) {
+			touches = true
+		}
+
+		return !touches
+	})
+
+	if touches {
+		current.warnAt(call, "a deferred or concurrent call may write the response",
+			"write the response in the handler body so nxtgo can see it")
+	}
 }

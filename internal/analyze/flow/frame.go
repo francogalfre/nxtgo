@@ -70,7 +70,7 @@ func (frame *Frame) Type(expr ast.Expr) types.Type {
 }
 
 func (frame *Frame) ConstInt(expr ast.Expr) (int, bool) {
-	resolved, expression := frame.Resolve(expr)
+	resolved, expression := frame.Trace(expr)
 
 	value := resolved.Info.Types[expression].Value
 	if value == nil || value.Kind() != constant.Int {
@@ -83,7 +83,7 @@ func (frame *Frame) ConstInt(expr ast.Expr) (int, bool) {
 }
 
 func (frame *Frame) ConstString(expr ast.Expr) (string, bool) {
-	resolved, expression := frame.Resolve(expr)
+	resolved, expression := frame.Trace(expr)
 
 	value := resolved.Info.Types[expression].Value
 	if value == nil || value.Kind() != constant.String {

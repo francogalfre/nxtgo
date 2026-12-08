@@ -10,7 +10,7 @@ import (
 	"github.com/francogalfre/nxtgo/internal/load/program"
 )
 
-const handlerHeader = "package route\n\nimport (\n\t\"encoding/json\"\n\t\"net/http\"\n)\n\nvar _ = json.Marshal\n\n"
+const handlerHeader = "package route\n\nimport (\n\t\"bytes\"\n\t\"encoding/json\"\n\t\"net/http\"\n)\n\nvar (\n\t_ = json.Marshal\n\t_ bytes.Buffer\n)\n\n"
 
 // analyzeHandler analyzes one route.go made of handlerHeader plus source.
 func analyzeHandler(t *testing.T, source string) analyze.Route {

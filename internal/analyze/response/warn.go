@@ -9,24 +9,61 @@ import (
 )
 
 func (current *scope) warnUnknown(frame *flow.Frame, expr ast.Expr, sink *ast.CallExpr, value analyze.Value) {
-	position := current.fileSet.Position(sink.Pos())
-
 	if value.Type == nil {
-		current.warnings = append(current.warnings, analyze.Warning{
-			Position: position, Method: current.method, Message: "response type is unknown", Hint: unknownHint(frame, expr, sink),
-		})
+		current.warnAt(sink, "response type is unknown", unknownHint(frame, expr, sink))
 
 		return
 	}
 
 	for _, field := range value.Fields {
 		if field.Value.Type == nil {
-			current.warnings = append(current.warnings, analyze.Warning{
-				Position: position, Method: current.method, Message: "response field " + field.Name + " is unknown",
-				Hint: "give the value a concrete type in the map literal or return a struct",
-			})
+			current.warnAt(sink, "response field "+field.Name+" is unknown",
+				"give the value a concrete type in the map literal or return a struct")
 		}
 	}
+}
+
+func (current *scope) warnStatus(sink ast.Node) {
+	current.warnAt(sink, "response status is unknown",
+		"set the status with a constant such as http.StatusCreated on every path before writing")
+}
+
+func (current *scope) warnWrapped(sink ast.Node) {
+	current.warnAt(sink, "the response writer is wrapped in a custom type",
+		"write to the original http.ResponseWriter so nxtgo can see what is sent")
+}
+
+// warnUnfollowed reports a call that receives the request or the writer but cannot be read.
+func (current *scope) warnUnfollowed(call *ast.CallExpr, function *types.Func) {
+	name := types.ExprString(call.Fun)
+
+	if function != nil {
+		if isHarmless(function) {
+			return
+		}
+
+		name = function.Name()
+	}
+
+	if tv := current.frame.Info.Types[call.Fun]; tv.IsBuiltin() || tv.IsType() || !current.passesRequestOrWriter(call) {
+		return
+	}
+
+	current.warnAt(call, "call to "+name+" is not followed",
+		"it receives the request or the response writer, so its reads and writes may be missing; "+
+			"do them in the handler or in a helper inside the module at most two calls deep")
+}
+
+func (current *scope) warnAt(node ast.Node, message string, hint string) {
+	position := current.fileSet.Position(node.Pos())
+	key := position.String() + "|" + message
+
+	if current.warned[key] {
+		return
+	}
+
+	current.warned[key] = true
+	current.warnings = append(current.warnings, analyze.Warning{Position: position, Method: current.method, Message: message, Hint: hint})
 }
 
 func unknownHint(frame *flow.Frame, expr ast.Expr, sink *ast.CallExpr) string {
@@ -45,4 +82,13 @@ func unknownHint(frame *flow.Frame, expr ast.Expr, sink *ast.CallExpr) string {
 	}
 
 	return "the value passed to " + frame.Callee(sink).Name() + " has static type " + typeName + "; " + suggestion
+}
+
+// isHarmless accepts calls that take the request or writer but write nothing, and the injected ParamValues helper.
+func isHarmless(function *types.Func) bool {
+	if function.Name() == "ParamValues" {
+		return true
+	}
+
+	return function.Pkg() != nil && harmless[function.Pkg().Path()+"."+function.Name()]
 }

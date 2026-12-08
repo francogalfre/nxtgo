@@ -2,7 +2,6 @@ package response
 
 import (
 	"go/ast"
-	"go/types"
 	"strings"
 
 	"github.com/francogalfre/nxtgo/internal/analyze"
@@ -10,25 +9,19 @@ import (
 	"github.com/francogalfre/nxtgo/internal/analyze/literal"
 )
 
-func isResponseWriter(t types.Type) bool {
-	return analyze.IsNamed(t, "net/http", "ResponseWriter")
-}
-
-func isEncoder(t types.Type) bool {
-	return analyze.IsNamed(t, "encoding/json", "Encoder")
-}
-
-// rememberContentType records w.Header().Set("Content-Type", ...).
-func (current *scope) rememberContentType(selector *ast.SelectorExpr, call *ast.CallExpr) {
-	header, ok := selector.X.(*ast.CallExpr)
-	if !ok || current.frame.Callee(header) == nil || current.frame.Callee(header).Name() != "Header" {
+// rememberContentType records w.Header().Set("Content-Type", ...) and forgets what it cannot read.
+func (current *scope) rememberContentType(method string, call *ast.CallExpr) {
+	name, nameOK := current.frame.ConstString(call.Args[0])
+	if nameOK && !strings.EqualFold(name, "Content-Type") {
 		return
 	}
 
-	name, nameOK := current.frame.ConstString(call.Args[0])
 	value, valueOK := current.frame.ConstString(call.Args[1])
 
-	if nameOK && valueOK && strings.EqualFold(name, "Content-Type") {
+	switch {
+	case !nameOK || !valueOK || (method == "Add" && current.contentType != ""):
+		current.contentType = unknownContentType
+	default:
 		current.contentType = strings.ToLower(value)
 	}
 }
@@ -43,14 +36,35 @@ func (current *scope) write(call *ast.CallExpr) {
 		return
 	}
 
+	current.writeBytes(call, false)
+}
+
+// writeBytes records bytes whose value is not visible; textDefault says an unset Content-Type means text.
+func (current *scope) writeBytes(call *ast.CallExpr, textDefault bool) {
+	media, _, _ := strings.Cut(current.contentType, ";")
+	media = strings.TrimSpace(media)
+
 	switch {
-	case strings.HasPrefix(current.contentType, "text/"):
-		current.addWithStatus(analyze.KindText, nil)
-	case strings.Contains(current.contentType, "json"):
+	case strings.HasPrefix(media, "text/") || (media == "" && textDefault):
+		current.addWithStatus(analyze.KindText, nil, call)
+	case strings.Contains(media, "json"):
 		current.addJSON(current.frame, nil, call)
+	case isBinaryMedia(media):
+		current.addWithStatus(analyze.KindBinary, nil, call)
 	default:
-		current.addWithStatus(analyze.KindBinary, nil)
+		current.warnAt(call, "response content is unknown",
+			"set Content-Type with w.Header().Set before writing so nxtgo knows what is sent")
 	}
+}
+
+func isBinaryMedia(media string) bool {
+	for _, prefix := range []string{"image/", "audio/", "video/", "font/", "application/octet-stream", "application/pdf", "application/zip"} {
+		if strings.HasPrefix(media, prefix) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func isMarshal(frame *flow.Frame, call *ast.CallExpr) bool {
@@ -60,11 +74,33 @@ func isMarshal(frame *flow.Frame, call *ast.CallExpr) bool {
 		(analyze.IsFunction(function, "encoding/json", "Marshal") || analyze.IsFunction(function, "encoding/json", "MarshalIndent"))
 }
 
+// addWithStatus records a response whose status is statusExpr, or the current one when it is nil.
+func (current *scope) addWithStatus(kind analyze.Kind, statusExpr ast.Expr, sink *ast.CallExpr) {
+	status := current.status
+
+	if statusExpr != nil {
+		var known bool
+
+		status, known = current.frame.ConstInt(statusExpr)
+		if !known {
+			current.warnStatus(sink)
+		}
+	} else if current.statusUnknown {
+		current.warnStatus(sink)
+	}
+
+	current.add(analyze.Response{Status: status, Kind: kind})
+}
+
 // addJSON records a JSON response; a nil expr means a JSON body whose value is not visible.
 func (current *scope) addJSON(frame *flow.Frame, expr ast.Expr, sink *ast.CallExpr) {
 	value := analyze.Value{}
 	if expr != nil {
 		value = literal.Of(frame, expr)
+	}
+
+	if current.statusUnknown {
+		current.warnStatus(sink)
 	}
 
 	current.add(analyze.Response{Status: current.status, Kind: analyze.KindJSON, Value: value})
