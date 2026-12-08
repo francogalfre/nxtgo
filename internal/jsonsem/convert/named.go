@@ -19,10 +19,6 @@ func (converter *Converter) named(named *types.Named, at site) jsonsem.Type {
 		return fixed
 	}
 
-	if known.IsNull(named) && named.TypeArgs().Len() == 1 {
-		return jsonsem.Nullable(converter.convert(named.TypeArgs().At(0), at))
-	}
-
 	if marshaler := known.Marshaler(named); marshaler != "" {
 		converter.warn(jsonsem.Warning{
 			Message: describe(at) + " is unknown",

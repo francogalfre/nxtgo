@@ -10,7 +10,6 @@ import (
 var (
 	text    = jsonsem.Type{Kind: jsonsem.KindString}
 	number  = jsonsem.Type{Kind: jsonsem.KindNumber}
-	boolean = jsonsem.Type{Kind: jsonsem.KindBoolean}
 	unknown = jsonsem.Type{Kind: jsonsem.KindUnknown}
 )
 
@@ -23,14 +22,6 @@ var table = map[string]jsonsem.Type{
 	"github.com/google/uuid.UUID":               text,
 	"github.com/jackc/pgx/v5/pgtype.UUID":       text,
 	"github.com/shopspring/decimal.Decimal":     text,
-	"database/sql.NullString":                   jsonsem.Nullable(text),
-	"database/sql.NullInt64":                    jsonsem.Nullable(number),
-	"database/sql.NullInt32":                    jsonsem.Nullable(number),
-	"database/sql.NullInt16":                    jsonsem.Nullable(number),
-	"database/sql.NullByte":                     jsonsem.Nullable(number),
-	"database/sql.NullFloat64":                  jsonsem.Nullable(number),
-	"database/sql.NullBool":                     jsonsem.Nullable(boolean),
-	"database/sql.NullTime":                     jsonsem.Nullable(text),
 	"github.com/shopspring/decimal.NullDecimal": jsonsem.Nullable(text),
 	"github.com/google/uuid.NullUUID":           jsonsem.Nullable(text),
 }
@@ -45,11 +36,4 @@ func Lookup(named *types.Named) (jsonsem.Type, bool) {
 	found, ok := table[object.Pkg().Path()+"."+object.Name()]
 
 	return found, ok
-}
-
-// IsNull reports sql.Null[T], whose argument is the non-null type.
-func IsNull(named *types.Named) bool {
-	object := named.Obj()
-
-	return object.Pkg() != nil && object.Pkg().Path() == "database/sql" && object.Name() == "Null"
 }

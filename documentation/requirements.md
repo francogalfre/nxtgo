@@ -54,7 +54,7 @@ This table defines the contract; every row must have its case in the test corpus
 | `int64`, `uint64` | `number` with a warning | Without the `,string` tag it can lose precision above 2^53. With `,string` it is `string` |
 | `[]T` | `T[] \| null` | A nil slice serializes as `null` |
 | `[N]T` | `T[]` | Fixed-length arrays are never `null` |
-| `[]byte` | `string` | Base64 |
+| `[]byte` | `string \| null` | Base64. A nil slice serializes as `null` |
 | `*T` | `T \| null` | Required if it has no `omitempty` |
 | Field with `omitempty` or `omitzero` (Go 1.24) | Optional property `x?:` | A pointer with `omitempty` is `x?: T` |
 | Field with `json:"-"` or unexported | Omitted | |
@@ -65,7 +65,7 @@ This table defines the contract; every row must have its case in the test corpus
 | Embedded struct without a tag | Fields flattened into the parent | Handle name collisions |
 | `type Status string` with constants | Literal union | `"draft" \| "sent"` |
 | Generics `Page[T]` | `Page<T>` | |
-| Types with their own `MarshalJSON` or `MarshalText` | Known-types table or `unknown` with a warning | Known: `uuid.UUID` and `pgtype.UUID` to `string`, `sql.Null*` to `T \| null`, decimals to `string` |
+| Types with their own `MarshalJSON` or `MarshalText` | Known-types table or `unknown` with a warning | Known: `uuid.UUID` and `pgtype.UUID` to `string`, decimals to `string`. `sql.Null*` have no `MarshalJSON`, so they are plain structs: `{ String: string; Valid: boolean }` |
 
 ## 5. Naming and collisions
 

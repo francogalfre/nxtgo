@@ -9,7 +9,6 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	"github.com/francogalfre/nxtgo/internal/analyze"
-	"github.com/francogalfre/nxtgo/internal/jsonsem"
 )
 
 func loadTestPackage(t *testing.T) *types.Package {
@@ -108,20 +107,6 @@ func TestCheckerRejectsWrongTypes(t *testing.T) {
 	} {
 		if converter.conforms(wrong, generated, "$") == nil {
 			t.Errorf("%s was accepted", name)
-		}
-	}
-}
-
-// encoding/json writes sql.Null* as {"String":...,"Valid":...}; the contract maps them to T | null, so only the shape is checked.
-func TestSQLNullTypesFollowTheContract(t *testing.T) {
-	pkg := loadTestPackage(t)
-	converter := New()
-	generated := converter.Value(analyze.Value{Type: typeOf(t, pkg, nulls{})})
-	fields := converter.resolve(generated).Fields
-
-	for _, field := range fields {
-		if field.Type.Kind != jsonsem.KindUnion || field.Type.Items[1].Kind != jsonsem.KindNull {
-			t.Errorf("field %s is not T | null: %+v", field.Name, field.Type)
 		}
 	}
 }

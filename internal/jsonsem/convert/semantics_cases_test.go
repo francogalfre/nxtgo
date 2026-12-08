@@ -1,6 +1,7 @@
 package convert
 
 import (
+	"database/sql"
 	"encoding/json"
 	"time"
 )
@@ -64,6 +65,9 @@ func semanticRows() []row {
 		}},
 		{name: "custom marshalers are unknown with a warning", value: &marshalers{Prices: []money{{1}}}, warnings: []string{
 			"field Price of marshalers is unknown", "field Tag of marshalers is unknown", "field Prices of marshalers is unknown",
+		}},
+		{name: "sql null types are plain structs", value: nulls{String: sql.NullString{String: "a", Valid: true}, Generic: sql.Null[string]{V: "b", Valid: true}}, warnings: []string{
+			"field Int64 of NullInt64 is a number but int64 can lose precision above 2^53",
 		}},
 		{name: "recursive types", value: misc{Tree: &treeNode{Value: 1, Children: []*treeNode{treeLeaf}}}},
 		{name: "top level nil slice", value: names(nil)},
