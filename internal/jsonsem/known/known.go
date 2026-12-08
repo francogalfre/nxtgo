@@ -20,7 +20,7 @@ var table = map[string]jsonsem.Type{
 	"encoding/json/jsontext.Value":              unknown,
 	"encoding/json.Number":                      number,
 	"github.com/google/uuid.UUID":               text,
-	"github.com/jackc/pgx/v5/pgtype.UUID":       text,
+	"github.com/jackc/pgx/v5/pgtype.UUID":       jsonsem.Nullable(text),
 	"github.com/shopspring/decimal.Decimal":     text,
 	"github.com/shopspring/decimal.NullDecimal": jsonsem.Nullable(text),
 	"github.com/google/uuid.NullUUID":           jsonsem.Nullable(text),

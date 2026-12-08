@@ -65,7 +65,7 @@ This table defines the contract; every row must have its case in the test corpus
 | Embedded struct without a tag | Fields flattened into the parent | Handle name collisions |
 | `type Status string` with constants | Literal union | `"draft" \| "sent"` |
 | Generics `Page[T]` | `Page<T>` | |
-| Types with their own `MarshalJSON` or `MarshalText` | Known-types table or `unknown` with a warning | Known: `uuid.UUID` and `pgtype.UUID` to `string`, decimals to `string`. `sql.Null*` have no `MarshalJSON`, so they are plain structs: `{ String: string; Valid: boolean }` |
+| Types with their own `MarshalJSON` or `MarshalText` | Known-types table or `unknown` with a warning | Known: `uuid.UUID` and `decimal.Decimal` to `string`; `pgtype.UUID`, `uuid.NullUUID` and `decimal.NullDecimal` to `string \| null` (they marshal `null` when not valid). `sql.Null*` have no `MarshalJSON`, so they are plain structs: `{ String: string; Valid: boolean }` |
 
 ## 5. Naming and collisions
 
