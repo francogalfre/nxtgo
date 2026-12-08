@@ -70,9 +70,12 @@ func writeSyntheticProject(tb testing.TB, root string) string {
 
 func discoverAndLoad(tb testing.TB, appDirectory string) *Program {
 	tb.Helper()
-	routes, err := discover.Routes(appDirectory)
+	routes, warnings, err := discover.Routes(appDirectory)
 	if err != nil {
 		tb.Fatal(err)
+	}
+	if len(warnings) != 0 {
+		tb.Fatalf("unexpected discover warnings: %+v", warnings)
 	}
 	program, err := Load(context.Background(), appDirectory, routes)
 	if err != nil {

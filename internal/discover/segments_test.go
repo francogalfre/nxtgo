@@ -14,7 +14,7 @@ func TestRoutesRejectsInvalidSegments(t *testing.T) {
 			app := filepath.Join(t.TempDir(), "app")
 			folder := filepath.Join(app, "api", segment)
 			writeFile(t, filepath.Join(folder, "route.go"))
-			_, err := Routes(app)
+			_, _, err := Routes(app)
 			want := fmt.Sprintf(
 				"invalid dynamic segment %q in %s: use [name], [...name] or [[...name]]",
 				segment,
@@ -41,7 +41,7 @@ func TestRoutesAcceptsValidParamNames(t *testing.T) {
 		t.Run(testCase.segment, func(t *testing.T) {
 			app := filepath.Join(t.TempDir(), "app")
 			writeFile(t, filepath.Join(app, "api", testCase.segment, "route.go"))
-			routes, err := Routes(app)
+			routes, _, err := Routes(app)
 			if err != nil {
 				t.Fatal(err)
 			}

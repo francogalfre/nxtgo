@@ -20,9 +20,12 @@ func loadTemporaryProject(t *testing.T, goMod, routeSource string) Route {
 		writeTemporary(t, filepath.Join(root, "go.mod"), goMod)
 	}
 	writeTemporary(t, filepath.Join(root, "app", "api", "thing", "route.go"), routeSource)
-	routes, err := discover.Routes(filepath.Join(root, "app"))
+	routes, warnings, err := discover.Routes(filepath.Join(root, "app"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(warnings) != 0 {
+		t.Fatalf("unexpected discover warnings: %+v", warnings)
 	}
 	program, err := Load(context.Background(), filepath.Join(root, "app"), routes)
 	if err != nil {

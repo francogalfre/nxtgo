@@ -65,7 +65,7 @@ func TestRoutesOverCorpus(t *testing.T) {
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			routes, err := Routes(testdataCase(t, testCase.name))
+			routes, _, err := Routes(testdataCase(t, testCase.name))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -96,7 +96,7 @@ func TestRoutesExcludesGeneratedFiles(t *testing.T) {
 	writeFile(t, filepath.Join(app, "api", "x", "route.go"))
 	writeFile(t, filepath.Join(app, "api", "x", "zz_next_route_x.go"))
 	writeFile(t, filepath.Join(app, "api", "x", "helper.go"))
-	routes, err := Routes(app)
+	routes, _, err := Routes(app)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestRoutesSkipsIgnoredFolders(t *testing.T) {
 	for _, folder := range []string{"_private/deep", "node_modules/pkg", ".hidden", "(group)/ok"} {
 		writeFile(t, filepath.Join(app, folder, "route.go"))
 	}
-	routes, err := Routes(app)
+	routes, _, err := Routes(app)
 	if err != nil {
 		t.Fatal(err)
 	}

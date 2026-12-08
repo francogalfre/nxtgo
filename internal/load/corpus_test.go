@@ -17,9 +17,12 @@ func loadCorpusCase(t *testing.T, name string) *Program {
 	if err != nil {
 		t.Fatal(err)
 	}
-	routes, err := discover.Routes(appDirectory)
+	routes, warnings, err := discover.Routes(appDirectory)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(warnings) != 0 {
+		t.Fatalf("unexpected discover warnings: %+v", warnings)
 	}
 	started := time.Now()
 	program, err := Load(context.Background(), appDirectory, routes)

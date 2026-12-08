@@ -27,7 +27,7 @@ func TestRoutesRouteFileBuildConstraints(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(folder, "route.go"), []byte(testCase.source), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			routes, err := Routes(app)
+			routes, _, err := Routes(app)
 			if err != nil {
 				t.Fatal(err)
 			}
