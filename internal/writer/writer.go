@@ -3,6 +3,7 @@ package writer
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -28,17 +29,44 @@ func Write(outputDirectory string, files map[string][]byte) (int, error) {
 			continue
 		}
 
-		if err := os.MkdirAll(filepath.Dir(target), 0o750); err != nil {
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil { //nolint:gosec // generated folders are meant to be readable by the whole project
 			return changed, fmt.Errorf("create folder for %s: %w", target, err)
 		}
 
-		//nolint:gosec // generated sources are meant to be readable by the whole project
-		if err := os.WriteFile(target, files[path], 0o644); err != nil {
-			return changed, fmt.Errorf("write %s: %w", target, err)
+		if err := writeAtomically(target, files[path]); err != nil {
+			return changed, err
 		}
 
 		changed++
 	}
 
 	return changed, nil
+}
+
+// writeAtomically writes a temp file next to the target and renames it, so readers never see half a file.
+func writeAtomically(target string, content []byte) error {
+	temporary, err := os.CreateTemp(filepath.Dir(target), ".nxtgo-*")
+	if err != nil {
+		return fmt.Errorf("write %s: %w", target, err)
+	}
+
+	defer os.Remove(temporary.Name())
+
+	_, writeErr := temporary.Write(content)
+	closeErr := temporary.Close()
+
+	if err := errors.Join(writeErr, closeErr); err != nil {
+		return fmt.Errorf("write %s: %w", target, err)
+	}
+
+	//nolint:gosec // generated sources are meant to be readable by the whole project
+	if err := os.Chmod(temporary.Name(), 0o644); err != nil {
+		return fmt.Errorf("write %s: %w", target, err)
+	}
+
+	if err := os.Rename(temporary.Name(), target); err != nil {
+		return fmt.Errorf("write %s: %w", target, err)
+	}
+
+	return nil
 }
