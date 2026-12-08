@@ -28,6 +28,8 @@ Run from the repo root.
 
 Dev tools (`lefthook`, `golangci-lint`) are pinned in `tools/go.mod` and run through `go tool -modfile=tools/go.mod`. Nothing to install except Go 1.24 or later.
 
+The example app in `testdata/next/` runs with `npm install` and `npx next dev` from that folder. With a snap Go, export `TURBOPACK_GO=/snap/go/current/bin/go` first.
+
 ## Git hooks
 
 Lefthook runs on every commit and push. Never bypass it with `--no-verify`.

@@ -27,6 +27,8 @@ Next.js 16.5 (2026-12-02) added `route.go` as an experimental feature: it lets y
 - **Parameters:** `r.PathValue("slug")` returns the decoded value, with catch-all segments joined by `/`. Next also generates an in-package helper `ParamValues(r, "slug") []string`: one value for a single segment, one value per segment for a catch-all, and `nil` for an absent optional catch-all.
 - **Generated code:** `zz_next_route_*.go` names are reserved for generated code. The `ParamValues` helper only exists at build time: plain `go run`, `go test` or `go/types` on the source see it as undeclared.
 - **Build:** `next build` compiles all routes into a single executable; in dev, each route is compiled separately. Dependencies must already be in the module cache, because the build downloads nothing and never modifies `go.sum`.
+- **Verified in `testdata/next/` (Next.js 16.5.1, 2026-12-08):** `next dev` and `next build` work, and neither modified `go.mod`, created `go.sum` or left `zz_next_route_*.go` files when no SDK package is imported. In dev every route runs as its own process, so package-level state is not shared between routes. `next dev` also writes `AGENTS.md`, `next-env.d.ts` and rewrites `tsconfig.json`.
+- **Snap Go:** when `go` on the PATH is the snap launcher (`/snap/bin/go`), Next resolves the symlink to `snap` and every Go route fails with `unknown command "env"`. Set `TURBOPACK_GO=/snap/go/current/bin/go`.
 
 The gap is concrete: Go and TypeScript share no types, so every struct that travels through a route is rewritten by hand.
 
