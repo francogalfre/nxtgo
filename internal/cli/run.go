@@ -3,6 +3,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -27,6 +28,10 @@ func Run(arguments []string, standardOutput, standardError io.Writer, version st
 	outputDirectory := flags.String("out", "types/go", "folder the TypeScript files are written to")
 
 	if err := flags.Parse(arguments); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return exitSuccess
+		}
+
 		return exitUsage
 	}
 
