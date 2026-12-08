@@ -52,7 +52,15 @@ The goal: a stranger can read the whole CLI in an afternoon. Long explicit names
 
 ## Spacing
 
-Put a blank line between every logical step. Only these stay together: a statement with the `if err != nil` that checks it, and the few lines that form one tiny step (for example `name := entry.Name()` followed by the `if` that uses `name`). Always leave a blank line after the closing `}` of a block when more code follows, and before a block that does not use the line above. A short final `return` may stay with the statement above it. The `wsl_v5` linter enforces this.
+Put a blank line between every logical step. Only these stay together: a statement with the `if err != nil` that checks it, and the few lines that form one tiny step (for example `name := entry.Name()` followed by the `if` that uses `name`). Always leave a blank line after the closing `}` of a block when more code follows, and before a block that does not use the line above. A short final `return` may stay with the statement above it. Consecutive variable declarations stay together, without blank lines between them:
+
+```go
+var found *analyze.Value
+var warnings []analyze.Warning
+var firstRead *ast.CallExpr
+```
+
+The `wsl_v5` linter enforces the rest.
 
 ```go
 entries, err := os.ReadDir(directory)

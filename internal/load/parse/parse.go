@@ -10,7 +10,6 @@ import (
 
 func Files(fileSet *token.FileSet, paths []string) ([]*ast.File, []error) {
 	var files []*ast.File
-
 	var parseErrors []error
 
 	for _, path := range paths {

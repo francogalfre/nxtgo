@@ -36,7 +36,6 @@ func Find(appDirectory string) ([]discover.Route, []discover.Warning, error) {
 
 func walkRoutes(resolvedApp string) ([]discover.Route, []discover.Warning, error) {
 	var routes []discover.Route
-
 	var warnings []discover.Warning
 
 	walk := func(path string, entry fs.DirEntry, walkErr error) error {

@@ -13,9 +13,7 @@ import (
 // Find returns the first decode target that reads r.Body, plus a warning when its type is unknown.
 func Find(fileSet *token.FileSet, method string, handler *flow.Frame) (*analyze.Value, []analyze.Warning) {
 	var found *analyze.Value
-
 	var warnings []analyze.Warning
-
 	var firstRead *ast.CallExpr
 
 	handler.Calls(func(frame *flow.Frame, call *ast.CallExpr) {
