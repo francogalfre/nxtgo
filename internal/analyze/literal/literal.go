@@ -66,9 +66,7 @@ func isUnknown(t types.Type) bool {
 		return true
 	}
 
-	_, isParameter := t.(*types.TypeParam)
-
-	return !isParameter && types.IsInterface(t)
+	return analyze.HasTypeParam(t) || types.IsInterface(t)
 }
 
 // mapFields applies only to map[string]<interface> literals with constant keys.

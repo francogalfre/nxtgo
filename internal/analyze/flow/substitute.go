@@ -13,6 +13,8 @@ func (frame *Frame) Substitute(t types.Type) types.Type {
 		if replacement, ok := frame.TypeArgs[typed]; ok {
 			return replacement
 		}
+	case *types.Named:
+		return frame.substituteNamed(typed)
 	case *types.Slice:
 		return types.NewSlice(frame.Substitute(typed.Elem()))
 	case *types.Pointer:
@@ -24,4 +26,23 @@ func (frame *Frame) Substitute(t types.Type) types.Type {
 	}
 
 	return t
+}
+
+func (frame *Frame) substituteNamed(named *types.Named) types.Type {
+	arguments := named.TypeArgs()
+	if arguments.Len() == 0 {
+		return named
+	}
+
+	replaced := make([]types.Type, arguments.Len())
+	for position := range replaced {
+		replaced[position] = frame.Substitute(arguments.At(position))
+	}
+
+	instance, err := types.Instantiate(nil, named.Origin(), replaced, false)
+	if err != nil {
+		return named
+	}
+
+	return instance
 }
