@@ -10,7 +10,9 @@ Full rules: `documentation/code.md`. The ones broken most often:
 
 - Files under 300 lines, functions under 40 lines, one function does one thing.
 - Long explicit identifiers. Unexported by default. Package names are one lowercase word.
-- Comments explain why, never what. Exported identifiers get a doc comment starting with their name.
+- Comments are rare: one short line, only where the name and signature do not explain it, plus a one-line package comment. Never restate the code.
+- Packages are split into subfolders by concern. The parent holds the shared types and imports no subfolder; each subfolder is one lowercase word named after what it does (never `helpers`, `utils`, `common`, `controllers`) and imports the parent; orchestration has its own subfolder.
+- Blank line between logical steps, after every closing brace, and only a statement with its `if err != nil` stays together. `wsl_v5` enforces it.
 - Wrap errors with `%w` and context. Compare with `errors.Is` and `errors.As`. Never panic outside `main`.
 - Standard library first. No new dependency without a one-line justification.
 - No speculative abstractions: no interface with one implementation, no unused parameters, no dead code.

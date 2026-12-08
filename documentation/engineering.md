@@ -15,7 +15,7 @@ discover → load → analyze → ir → jsonsem → gen/ts + gen/zod → writer
 
 ## Repository layout
 
-Few folders. Every folder is one lowercase word, because Go package names are. Division happens by feature, then by file.
+Every folder is one lowercase word, because Go package names are. Each package is split into subfolders by concern: the parent holds the shared types and imports no subfolder, and each subfolder imports the parent.
 
 ```
 nxtgo/
@@ -24,8 +24,17 @@ nxtgo/
 │   ├── cli/                 # command wiring, flags, version
 │   ├── config/              # "nxtgo" key in package.json, and flags
 │   ├── wizard/              # interactive questions
-│   ├── discover/            # finds route.go and maps folder to route
-│   ├── load/                # go/parser + go/types, [id] and (group) folders
+│   ├── discover/            # shared types: Route, Param, Warning
+│   │   ├── routes/          # orchestration: app folder, walking, building routes
+│   │   ├── segments/        # folder segments to output path and params, layout checks
+│   │   └── gofiles/         # Go file selection and build constraints
+│   ├── load/                # shared types: Program, Route, Handler, Warning
+│   │   ├── program/         # orchestration: Load
+│   │   ├── module/          # go.mod scanner
+│   │   ├── parse/           # parsing route files, import paths
+│   │   ├── imports/         # go/packages call, body stripping, package errors, importer
+│   │   ├── check/           # type-checking, ParamValues stub
+│   │   └── handlers/        # handler detection, signatures, variable warnings
 │   ├── analyze/             # decode, encode, helpers, map literals, params, query
 │   ├── ir/                  # neutral model: routes, methods, types
 │   ├── jsonsem/             # encoding/json rules to TypeScript
@@ -70,3 +79,7 @@ Dev tools are pinned in `tools/go.mod` and run with `go tool -modfile=tools/go.m
 - 2026-12-08: The handler corpus lives in `testdata/go/<case>/`, one self-contained Go module per case with its expected output tree. The output format it fixes is described in `requirements.md`.
 - 2026-12-08: All test fixtures live under `testdata/`, split into `go/` (handler corpus) and `next/` (example Next.js app). There is no top-level `examples/` folder.
 - 2026-12-08: Pull requests use the sections What changed, Why changed and Summary, written as prose.
+- 2026-12-08: First runtime dependency is `golang.org/x/tools` (for `go/packages`), pinned to v0.42.0 with `x/sync` v0.19.0 and `x/mod` v0.33.0, the newest releases that still allow `go 1.24.0` in `go.mod`. Upgrading them must not raise the Go floor.
+- 2026-12-08: The loader type-checks route folders under the synthetic path `<module>/.nxtgo/route/<output path>` and injects a `ParamValues` stub, because route folders are not valid import paths and Next generates that helper at build time.
+- 2026-12-08: Packages outside the user's module are parsed without function bodies (`packages.Config.ParseFile`); type errors caused only by the missing bodies are filtered. Packages inside the module keep full syntax so the analyzer can follow helpers.
+- 2026-12-08: Each package is split into subfolders by concern: the parent holds the shared types and imports no subfolder, each subfolder is a package named after what it does and imports the parent, and orchestration lives in its own subfolder (`discover/routes`, `load/program`). Blank-line spacing is enforced by the `wsl_v5` linter. Comments are rare: one short line only where the name does not explain the code.

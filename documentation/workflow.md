@@ -34,6 +34,8 @@ The example app in `testdata/next/` runs with `npm install` and `npx next dev` f
 
 Lefthook runs on every commit and push. Never bypass it with `--no-verify`.
 
+Run lefthook only through `make setup` or `bin/lefthook`, never through `go tool lefthook`. When `lefthook.yml` changes, any lefthook run reinstalls the hooks pointing at its own binary, and `go tool` builds that binary in a temporary folder that disappears, which silently disables the hooks.
+
 - **pre-commit**: blocks commits on `main`; `gofmt`/`goimports` check on staged Go; `golangci-lint` on the repo; rejects em dashes; rejects Go files over 300 lines.
 - **commit-msg**: one-line conventional commit, no body, no footer, no co-author.
 - **pre-push**: the branch name must match `<type>/<what-it-does>`; `go test ./...` must pass.

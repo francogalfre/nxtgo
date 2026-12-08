@@ -26,18 +26,28 @@ linters:
     - unparam
     - unused
     - usestdlibvars
+    - wsl_v5
   settings:
     funlen:
       lines: 40
       statements: 25
     revive:
       rules:
-        - name: exported
         - name: package-comments
         - name: var-naming
         - name: error-naming
         - name: error-strings
         - name: unused-parameter
+    wsl_v5:
+      allow-first-in-block: true
+      allow-whole-block: false
+      branch-max-lines: 2
+      cuddle-max-statements: 1
+      enable:
+        - after-block
+      # A short final return may stay cuddled with the statement above it.
+      disable:
+        - return
     nolintlint:
       require-explanation: true
       require-specific: true
