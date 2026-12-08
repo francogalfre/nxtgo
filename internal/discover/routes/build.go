@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"github.com/francogalfre/nxtgo/internal/discover"
 	"github.com/francogalfre/nxtgo/internal/discover/gofiles"
@@ -57,6 +58,21 @@ func rejectDuplicateOutputPaths(routes []discover.Route) error {
 				previous.Directory,
 				current.Directory,
 				current.OutputPath,
+			)
+		}
+	}
+
+	return nil
+}
+
+// rejectSharedFolder keeps route output out of shared/, where the types of shared packages are written.
+func rejectSharedFolder(routes []discover.Route) error {
+	for _, route := range routes {
+		if route.OutputPath == "shared" || strings.HasPrefix(route.OutputPath, "shared/") {
+			return fmt.Errorf(
+				"route %s would write to %q, inside the shared/ folder that holds shared types; rename the folder",
+				route.Directory,
+				route.OutputPath,
 			)
 		}
 	}
