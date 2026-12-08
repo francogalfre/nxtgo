@@ -1,25 +1,11 @@
-## What
+## What changed
 
-<!-- One or two sentences. -->
+<!-- What the change adds, removes or moves, in one or two short paragraphs. -->
 
-## Why
+## Why changed
 
-<!-- Link the issue: Closes #123 -->
+<!-- The reason: the milestone, the bug or the rule it satisfies. Link the issue with Closes #123. -->
 
-## How to verify
+## Summary
 
-```bash
-make check
-```
-
-## Checklist
-
-- [ ] Branch is named `<type>/<what-it-does>`
-- [ ] Title is a one-line conventional commit
-- [ ] `make check` passes
-- [ ] The rules in `documentation/code.md` hold
-- [ ] Documentation is updated
-- [ ] Every unresolved type emits `unknown` plus a warning
-- [ ] No em dashes
-- [ ] No secrets
-- [ ] No co-author or tool attribution line
+<!-- The result a reviewer should expect and how to check it, for example make check. -->
