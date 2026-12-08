@@ -51,7 +51,7 @@ func typeOf(t *testing.T, pkg *types.Package, value any) types.Type {
 func TestJSONSemantics(t *testing.T) {
 	pkg := loadTestPackage(t)
 
-	for _, current := range semanticRows() {
+	for _, current := range append(semanticRows(), moreRows()...) {
 		t.Run(current.name, func(t *testing.T) {
 			converter := New()
 			generated := converter.Value(analyze.Value{Type: typeOf(t, pkg, current.value)})

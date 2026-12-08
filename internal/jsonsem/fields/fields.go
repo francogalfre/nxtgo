@@ -22,31 +22,54 @@ type level struct {
 	structure  *types.Struct
 	index      []int
 	viaPointer bool
+	key        string
 }
 
 // Flatten returns the fields in the order encoding/json writes them.
 func Flatten(root *types.Struct) []Field {
 	var found []Field
 
-	visited := map[*types.Named]bool{}
-	current := []level{{structure: root}}
+	visited := map[string]bool{}
+	nextCount := map[string]int{}
+	next := []level{{structure: root, key: types.TypeString(root, nil)}}
 
-	for len(current) > 0 {
-		var next []level
+	for len(next) > 0 {
+		current := next
+		count := nextCount
+		next = nil
+		nextCount = map[string]int{}
 
 		for _, entry := range current {
-			fresh, deeper := scan(entry, visited)
-			found = append(found, fresh...)
+			if visited[entry.key] {
+				continue
+			}
+
+			visited[entry.key] = true
+
+			fresh, deeper := scan(entry, nextCount)
+			found = append(found, repeated(fresh, count[entry.key])...)
 			next = append(next, deeper...)
 		}
-
-		current = next
 	}
 
 	return dominant(found)
 }
 
-func scan(entry level, visited map[*types.Named]bool) ([]Field, []level) {
+// repeated doubles the fields of a type reached twice at one depth, so they cancel as in encoding/json.
+func repeated(fresh []Field, reached int) []Field {
+	if reached <= 1 {
+		return fresh
+	}
+
+	doubled := make([]Field, 0, len(fresh)*2)
+	for _, field := range fresh {
+		doubled = append(doubled, field, field)
+	}
+
+	return doubled
+}
+
+func scan(entry level, nextCount map[string]int) ([]Field, []level) {
 	var fresh []Field
 	var deeper []level
 
@@ -61,18 +84,14 @@ func scan(entry level, visited map[*types.Named]bool) ([]Field, []level) {
 		}
 
 		index := append(slices.Clone(entry.index), position)
-		pointer := entry.viaPointer || viaPointer
 
 		if field.Embedded() && isStruct && tag.Name == "" {
-			if named, ok := fieldType.(*types.Named); ok {
-				if visited[named] {
-					continue
-				}
+			key := types.TypeString(fieldType, nil)
 
-				visited[named] = true
+			nextCount[key]++
+			if nextCount[key] == 1 {
+				deeper = append(deeper, level{structure: inner, index: index, viaPointer: entry.viaPointer || viaPointer, key: key})
 			}
-
-			deeper = append(deeper, level{structure: inner, index: index, viaPointer: pointer})
 
 			continue
 		}
