@@ -46,7 +46,7 @@ Version 1 does one thing: Go to TypeScript and Zod for Next.js routes.
 
 1. Resolved 2026-12-08: Next ignores handlers declared as `var PUT = func(...)`. The example app answered 405 with no build error or warning, so discovery only looks for top-level functions, and nxtgo warns when it finds a `var` named after an HTTP method.
 2. Can handlers be generic or wrapped in middleware, and how will the analyzer detect them?
-3. How long does `go/packages` take on real projects? If it exceeds 1 second for 30 routes, caching is needed.
+3. Measured 2026-12-08: loading 30 routes takes about 240ms warm and 260ms cold on the development machine (one corpus case alone also takes about 240ms, mostly `go list`). Skipping function bodies outside the module halved the time. No cache is needed for now; re-measure on real projects.
 4. Is the `// nxtgo:response` comment needed for v1, or are warnings enough?
 5. Which URL do calls from the Next server to the Go routes use? Only matters for the later Server Actions idea.
 6. Does version 2 of `encoding/json` (experimental in Go) change any rule in the table?
