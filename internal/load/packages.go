@@ -3,8 +3,13 @@ package load
 import (
 	"context"
 	"fmt"
+	"go/ast"
+	"go/parser"
 	"go/token"
 	"go/types"
+	"os"
+	"path/filepath"
+	"strings"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -20,7 +25,10 @@ func loadPackages(
 	directory string,
 	importPaths []string,
 ) (map[string]*packages.Package, error) {
-	config := &packages.Config{Context: ctx, Mode: packagesMode, Dir: directory, Fset: fileSet}
+	config := &packages.Config{
+		Context: ctx, Mode: packagesMode, Dir: directory, Fset: fileSet,
+		ParseFile: parseFileWithoutOutsideBodies(directory),
+	}
 	loaded, err := packages.Load(config, importPaths...)
 	if err != nil {
 		return nil, fmt.Errorf("load imported packages from %s (is the Go toolchain installed?): %w", directory, err)
@@ -30,6 +38,41 @@ func loadPackages(
 		byImportPath[loadedPackage.PkgPath] = loadedPackage
 	}
 	return byImportPath, nil
+}
+
+// parseFileWithoutOutsideBodies keeps full syntax for files under moduleRoot, because the analyzer follows helpers
+// there. Everything else (the standard library, the module cache) only needs declarations to resolve types, and
+// type-checking its function bodies is what made loading net/http take half a second.
+func parseFileWithoutOutsideBodies(moduleRoot string) func(*token.FileSet, string, []byte) (*ast.File, error) {
+	return func(fileSet *token.FileSet, filename string, source []byte) (*ast.File, error) {
+		if isInsideDirectory(moduleRoot, filename) {
+			return parser.ParseFile(fileSet, filename, source, parser.AllErrors|parser.ParseComments)
+		}
+		file, err := parser.ParseFile(fileSet, filename, source, parser.SkipObjectResolution)
+		if file != nil {
+			stripFunctionBodies(file)
+		}
+		return file, err
+	}
+}
+
+func stripFunctionBodies(file *ast.File) {
+	for _, declaration := range file.Decls {
+		if function, isFunction := declaration.(*ast.FuncDecl); isFunction {
+			function.Body = nil
+		}
+	}
+}
+
+func isInsideDirectory(directory string, path string) bool {
+	relative, err := filepath.Rel(directory, path)
+	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(os.PathSeparator))
+}
+
+// isStrippedBodyArtifact recognizes the type errors that dropping function bodies causes by itself.
+func isStrippedBodyArtifact(message string) bool {
+	return strings.HasSuffix(message, "and not used") || strings.Contains(message, "must have a body") ||
+		strings.Contains(message, "missing function body")
 }
 
 // mapImporter resolves imports from an already loaded package graph.
@@ -56,6 +99,9 @@ func packageErrors(importPaths []string, loaded map[string]*packages.Package) []
 			continue
 		}
 		for _, packageError := range loadedPackage.Errors {
+			if isStrippedBodyArtifact(packageError.Msg) {
+				continue
+			}
 			problems = append(problems, fmt.Errorf("package %s: %s", importPath, packageError.Msg))
 		}
 	}
