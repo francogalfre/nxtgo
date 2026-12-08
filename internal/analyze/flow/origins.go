@@ -8,26 +8,37 @@ import (
 
 // origin returns the only expression a local variable was ever assigned.
 func (frame *Frame) origin(object types.Object) (ast.Expr, bool) {
-	if frame.origins == nil {
-		frame.origins = collectOrigins(frame)
-	}
-
-	expr, found := frame.origins[object]
+	expr, found := frame.assignments()[object]
 
 	return expr, found && expr != nil
 }
 
-// collectOrigins maps each variable to its single assignment; a reassigned variable maps to nil.
+// assignments maps each variable assigned in the body to its single assignment.
+// A variable assigned more than once, or that also gets a value from outside the body, maps to nil.
+func (frame *Frame) assignments() map[types.Object]ast.Expr {
+	if frame.origins == nil {
+		frame.origins = collectOrigins(frame)
+	}
+
+	return frame.origins
+}
+
 func collectOrigins(frame *Frame) map[types.Object]ast.Expr {
 	origins := make(map[types.Object]ast.Expr)
 
-	record := func(identifier *ast.Ident, value ast.Expr) {
-		object := frame.Info.ObjectOf(identifier)
-		if object == nil || identifier.Name == "_" {
+	record := func(target ast.Expr, value ast.Expr) {
+		identifier, ok := target.(*ast.Ident)
+		if !ok || identifier.Name == "_" {
 			return
 		}
 
-		if _, seen := origins[object]; seen {
+		object := frame.Info.ObjectOf(identifier)
+		if object == nil {
+			return
+		}
+
+		_, seen := origins[object]
+		if seen || object.Pos() < frame.Body.Pos() || object.Pos() > frame.Body.End() {
 			value = nil
 		}
 
@@ -35,14 +46,7 @@ func collectOrigins(frame *Frame) map[types.Object]ast.Expr {
 	}
 
 	ast.Inspect(frame.Body, func(node ast.Node) bool {
-		switch typed := node.(type) {
-		case *ast.AssignStmt:
-			if typed.Tok == token.ASSIGN || typed.Tok == token.DEFINE {
-				recordPairs(typed.Lhs, typed.Rhs, record)
-			}
-		case *ast.ValueSpec:
-			recordNames(typed, record)
-		}
+		recordNode(frame, node, record)
 
 		return true
 	})
@@ -50,29 +54,67 @@ func collectOrigins(frame *Frame) map[types.Object]ast.Expr {
 	return origins
 }
 
-func recordPairs(left []ast.Expr, right []ast.Expr, record func(*ast.Ident, ast.Expr)) {
-	for position, target := range left {
-		identifier, ok := target.(*ast.Ident)
-		if !ok {
-			continue
-		}
-
-		switch {
-		case len(left) == len(right):
-			record(identifier, right[position])
-		case len(right) == 1:
-			record(identifier, right[0])
+func recordNode(frame *Frame, node ast.Node, record func(ast.Expr, ast.Expr)) {
+	switch typed := node.(type) {
+	case *ast.AssignStmt:
+		recordAssignment(typed, record)
+	case *ast.IncDecStmt:
+		record(typed.X, nil)
+	case *ast.RangeStmt:
+		record(typed.Key, nil)
+		record(typed.Value, nil)
+	case *ast.ValueSpec:
+		recordNames(typed, record)
+	case *ast.FuncLit:
+		recordFields(typed.Type.Params, record)
+		recordFields(typed.Type.Results, record)
+	case *ast.UnaryExpr:
+		if typed.Op == token.AND && types.IsInterface(frame.Info.TypeOf(typed.X)) {
+			record(typed.X, nil)
 		}
 	}
 }
 
-func recordNames(spec *ast.ValueSpec, record func(*ast.Ident, ast.Expr)) {
+func recordAssignment(statement *ast.AssignStmt, record func(ast.Expr, ast.Expr)) {
+	if statement.Tok != token.ASSIGN && statement.Tok != token.DEFINE {
+		for _, target := range statement.Lhs {
+			record(target, nil)
+		}
+
+		return
+	}
+
+	for position, target := range statement.Lhs {
+		switch {
+		case len(statement.Lhs) == len(statement.Rhs):
+			record(target, statement.Rhs[position])
+		case len(statement.Rhs) == 1:
+			record(target, statement.Rhs[0])
+		}
+	}
+}
+
+func recordNames(spec *ast.ValueSpec, record func(ast.Expr, ast.Expr)) {
 	for position, identifier := range spec.Names {
 		switch {
 		case len(spec.Values) == len(spec.Names):
 			record(identifier, spec.Values[position])
 		case len(spec.Values) == 1:
 			record(identifier, spec.Values[0])
+		default:
+			record(identifier, nil)
+		}
+	}
+}
+
+func recordFields(list *ast.FieldList, record func(ast.Expr, ast.Expr)) {
+	if list == nil {
+		return
+	}
+
+	for _, field := range list.List {
+		for _, name := range field.Names {
+			record(name, nil)
 		}
 	}
 }

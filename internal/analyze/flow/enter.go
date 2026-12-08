@@ -39,13 +39,25 @@ func (frame *Frame) Enter(call *ast.CallExpr) (*Frame, bool) {
 	return child, true
 }
 
+// bindArguments binds parameters to the caller's arguments, except those a call cannot map one to one.
 func (frame *Frame) bindArguments(declaration *ast.FuncDecl, call *ast.CallExpr) {
+	if len(call.Args) == 1 {
+		if _, spread := frame.parent.Info.TypeOf(call.Args[0]).(*types.Tuple); spread {
+			return
+		}
+	}
+
 	position := 0
 
 	for _, field := range declaration.Type.Params.List {
+		_, variadic := field.Type.(*ast.Ellipsis)
+
 		for _, name := range field.Names {
-			if position < len(call.Args) {
-				frame.args[frame.Info.Defs[name]] = call.Args[position]
+			object := frame.Info.Defs[name]
+			_, reassigned := frame.assignments()[object]
+
+			if position < len(call.Args) && object != nil && !variadic && !reassigned {
+				frame.args[object] = call.Args[position]
 			}
 
 			position++
