@@ -73,6 +73,7 @@ This table defines the contract; every row must have its case in the test corpus
 
 - Unexported types that appear in a response are also generated, with the first letter capitalized in TypeScript.
 - Two types with the same name in different packages are qualified with the package name, deterministically.
+- A type named like a TypeScript global (`Record`, `Blob`, `Array`, `Partial`, `Required`, `Readonly`, `Pick`, `Omit`, `Date`, `Map`, `Set`, `Promise`, `Error`, `Object`, `String`, `Number`, `Boolean`) or like an export of the route (`Params`, `<METHOD>Query`, `<METHOD>Body`, `<METHOD>Response...`) gets the package name as a prefix: `ModelsRecord`.
 - Function-local types with the same name in one package are numbered in the order the generator meets them (routes in order, methods as `GET`, `HEAD`, `POST`, ...): `response`, `response2`, `response3`. A local type also avoids the name of any package-level type.
 - Types from shared packages go to `shared/<package>.ts`, once; routes import them. A top-level route folder named `shared` is an error, because its output would sit among those files.
 

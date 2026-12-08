@@ -9,7 +9,14 @@ import (
 	"github.com/francogalfre/nxtgo/internal/jsonsem"
 )
 
-// namer hands out the names a file uses, qualifying a collision with the package name.
+// globalNames are the TypeScript globals a declaration must not shadow, because the generated types use or share them.
+var globalNames = map[string]bool{
+	"Record": true, "Blob": true, "Array": true, "Partial": true, "Required": true, "Readonly": true, "Pick": true,
+	"Omit": true, "Date": true, "Map": true, "Set": true, "Promise": true, "Error": true, "Object": true,
+	"String": true, "Number": true, "Boolean": true,
+}
+
+// namer hands out the names a file uses, qualifying a collision or a TypeScript global with the package name.
 type namer struct {
 	used  map[string]bool
 	names map[jsonsem.Key]string
@@ -28,7 +35,7 @@ func newNamer(reserved []string) *namer {
 func (table *namer) claim(declaration jsonsem.Declaration) string {
 	name := capitalize(declaration.Name)
 
-	if table.used[name] {
+	if table.used[name] || globalNames[name] {
 		name = capitalize(declaration.PackageName) + name
 	}
 
