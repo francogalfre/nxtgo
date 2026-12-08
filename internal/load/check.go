@@ -36,7 +36,9 @@ func typeCheckRoute(
 		return nil, newInfo(), nil
 	}
 	checked := files
-	if !declaresParamValues(files) {
+	if declaration, found := paramValuesDeclaration(files); found {
+		problems = append(problems, paramValuesError(fileSet.Position(declaration)))
+	} else {
 		helper, err := paramValuesFile(fileSet, files[0].Name.Name)
 		if err != nil {
 			return nil, newInfo(), []error{fmt.Errorf("build ParamValues helper: %w", err)}

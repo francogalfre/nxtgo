@@ -100,7 +100,7 @@ func checkRoute(program *Program, route *Route) {
 	if len(route.Errors) > 0 {
 		return
 	}
-	route.Errors = packageErrors(importPathsOf(route.Files), program.Packages)
+	route.Errors = packageErrors(importPathsOf(route.Files), program.Packages, program.ModuleRoot)
 	pkg, info, typeErrors := typeCheckRoute(
 		program.FileSet, program.ModulePath, route.Route.OutputPath, route.Files, mapImporter(program.Packages),
 	)

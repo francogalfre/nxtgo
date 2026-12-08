@@ -1,11 +1,11 @@
 package load
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -32,20 +32,47 @@ func findModule(startDirectory string) (root, path string, err error) {
 
 // readModulePath reads the module directive; a tiny scanner avoids a second dependency.
 func readModulePath(goModPath string) (string, error) {
-	file, err := os.Open(filepath.Clean(goModPath)) // #nosec G304 -- path is built from a folder the user pointed nxtgo at
+	content, err := os.ReadFile(filepath.Clean(goModPath)) // #nosec G304 -- path is built from a folder the user pointed nxtgo at
 	if err != nil {
 		return "", fmt.Errorf("open %s: %w", goModPath, err)
 	}
-	defer func() { _ = file.Close() }() // read-only file, a close error changes nothing
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		fields := strings.Fields(scanner.Text())
-		if len(fields) >= 2 && fields[0] == "module" {
-			return strings.Trim(fields[1], `"`), nil
+	modulePath, found, err := scanModulePath(strings.TrimPrefix(string(content), "\ufeff"))
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", goModPath, err)
+	}
+	if !found {
+		return "", fmt.Errorf("%s has no module directive: add a line like \"module example.com/app\"", goModPath)
+	}
+	return modulePath, nil
+}
+
+// scanModulePath accepts both `module path` and the block form `module ( path )`, with quoted or bare paths.
+func scanModulePath(content string) (string, bool, error) {
+	inBlock := false
+	for _, line := range strings.Split(content, "\n") {
+		line, _, _ = strings.Cut(line, "//")
+		fields := strings.Fields(line)
+		switch {
+		case inBlock && len(fields) > 0:
+			path, err := unquoteModulePath(fields[0])
+			return path, err == nil, err
+		case len(fields) == 2 && fields[0] == "module" && fields[1] == "(":
+			inBlock = true
+		case len(fields) >= 2 && fields[0] == "module":
+			path, err := unquoteModulePath(fields[1])
+			return path, err == nil, err
 		}
 	}
-	if err := scanner.Err(); err != nil {
-		return "", fmt.Errorf("read %s: %w", goModPath, err)
+	return "", false, nil
+}
+
+func unquoteModulePath(raw string) (string, error) {
+	if raw[0] != '"' && raw[0] != '`' {
+		return raw, nil
 	}
-	return "", fmt.Errorf("%s has no module directive: add a line like \"module example.com/app\"", goModPath)
+	path, err := strconv.Unquote(raw)
+	if err != nil {
+		return "", fmt.Errorf("module path %s is not a valid quoted string: %w", raw, err)
+	}
+	return path, nil
 }

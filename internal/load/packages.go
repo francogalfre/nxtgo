@@ -69,12 +69,6 @@ func isInsideDirectory(directory string, path string) bool {
 	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(os.PathSeparator))
 }
 
-// isStrippedBodyArtifact recognizes the type errors that dropping function bodies causes by itself.
-func isStrippedBodyArtifact(message string) bool {
-	return strings.HasSuffix(message, "and not used") || strings.Contains(message, "must have a body") ||
-		strings.Contains(message, "missing function body")
-}
-
 // mapImporter resolves imports from an already loaded package graph.
 type mapImporter map[string]*packages.Package
 
@@ -88,22 +82,4 @@ func (importer mapImporter) Import(importPath string) (*types.Package, error) {
 		return nil, fmt.Errorf("package %q was not loaded: check that it is in go.mod and the module cache", importPath)
 	}
 	return loadedPackage.Types, nil
-}
-
-// packageErrors turns load errors of the packages a route imports into route errors.
-func packageErrors(importPaths []string, loaded map[string]*packages.Package) []error {
-	var problems []error
-	for _, importPath := range importPaths {
-		loadedPackage, found := loaded[importPath]
-		if !found {
-			continue
-		}
-		for _, packageError := range loadedPackage.Errors {
-			if isStrippedBodyArtifact(packageError.Msg) {
-				continue
-			}
-			problems = append(problems, fmt.Errorf("package %s: %s", importPath, packageError.Msg))
-		}
-	}
-	return problems
 }

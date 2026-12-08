@@ -12,12 +12,12 @@ func isHandlerSignature(function *types.Func) bool {
 		return false
 	}
 	responseWriter := signature.Params().At(0).Type()
-	pointer, isPointer := signature.Params().At(1).Type().(*types.Pointer)
+	pointer, isPointer := types.Unalias(signature.Params().At(1).Type()).(*types.Pointer)
 	return isHTTPNamed(responseWriter, "ResponseWriter") && isPointer && isHTTPNamed(pointer.Elem(), "Request")
 }
 
 func isHTTPNamed(candidate types.Type, name string) bool {
-	named, isNamed := candidate.(*types.Named)
+	named, isNamed := types.Unalias(candidate).(*types.Named)
 	if !isNamed {
 		return false
 	}
