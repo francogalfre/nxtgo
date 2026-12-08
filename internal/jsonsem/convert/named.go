@@ -28,7 +28,7 @@ func (converter *Converter) named(named *types.Named, at site) jsonsem.Type {
 		return jsonsem.Type{Kind: jsonsem.KindUnknown}
 	}
 
-	reference := jsonsem.Type{Kind: jsonsem.KindRef, Name: object.Name(), Package: object.Pkg().Path()}
+	reference := jsonsem.Type{Kind: jsonsem.KindRef, Name: converter.declarationName(object), Package: object.Pkg().Path()}
 
 	converter.declare(named.Origin())
 
@@ -41,7 +41,7 @@ func (converter *Converter) named(named *types.Named, at site) jsonsem.Type {
 
 func (converter *Converter) declare(origin *types.Named) {
 	object := origin.Obj()
-	declaration := &jsonsem.Declaration{Package: object.Pkg().Path(), PackageName: object.Pkg().Name(), Name: object.Name()}
+	declaration := &jsonsem.Declaration{Package: object.Pkg().Path(), PackageName: object.Pkg().Name(), Name: converter.declarationName(object)}
 
 	if _, done := converter.declarations[declaration.Key()]; done {
 		return

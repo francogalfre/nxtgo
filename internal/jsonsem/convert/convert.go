@@ -17,12 +17,16 @@ type Converter struct {
 	declarations map[jsonsem.Key]*jsonsem.Declaration
 	pending      []jsonsem.Warning
 	reported     map[jsonsem.Warning]bool
+	localNames   map[*types.TypeName]string
+	localUsed    map[jsonsem.Key]bool
 }
 
 func New() *Converter {
 	return &Converter{
 		declarations: make(map[jsonsem.Key]*jsonsem.Declaration),
 		reported:     make(map[jsonsem.Warning]bool),
+		localNames:   make(map[*types.TypeName]string),
+		localUsed:    make(map[jsonsem.Key]bool),
 	}
 }
 

@@ -71,6 +71,7 @@ This table defines the contract; every row must have its case in the test corpus
 
 - Unexported types that appear in a response are also generated, with the first letter capitalized in TypeScript.
 - Two types with the same name in different packages are qualified with the package name, deterministically.
+- Function-local types with the same name in one package are numbered in the order the generator meets them (routes in order, methods as `GET`, `HEAD`, `POST`, ...): `response`, `response2`, `response3`. A local type also avoids the name of any package-level type.
 - Types from shared packages go to `shared/<package>.ts`, once; routes import them.
 
 ## 6. Output format
