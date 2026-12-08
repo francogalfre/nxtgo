@@ -5,6 +5,7 @@ import (
 
 	"github.com/francogalfre/nxtgo/internal/jsonsem"
 	"github.com/francogalfre/nxtgo/internal/jsonsem/fields"
+	"github.com/francogalfre/nxtgo/internal/jsonsem/known"
 )
 
 func (converter *Converter) structFields(structure *types.Struct, owner string) []jsonsem.Field {
@@ -25,31 +26,52 @@ func (converter *Converter) structFields(structure *types.Struct, owner string) 
 }
 
 func (converter *Converter) fieldType(field fields.Field, at site) jsonsem.Type {
-	if field.Tag.AsString {
-		if quoted, ok := quotedType(field.Var.Type()); ok {
-			return quoted
-		}
+	if !field.Tag.AsString {
+		return converter.convert(field.Var.Type(), at)
 	}
 
-	return converter.convert(field.Var.Type(), at)
+	return converter.quoted(field.Var.Type(), at)
 }
 
-// quotedType handles the ,string option, which only applies to booleans, numbers and strings.
-func quotedType(goType types.Type) (jsonsem.Type, bool) {
+// quoted applies the ,string option the way encoding/json does: one unnamed pointer is skipped and a marshaler wins.
+func (converter *Converter) quoted(goType types.Type, at site) jsonsem.Type {
+	target := goType
+	pointer, isPointer := types.Unalias(goType).(*types.Pointer)
+
+	if isPointer {
+		target = pointer.Elem()
+	}
+
+	if _, isParam := types.Unalias(target).(*types.TypeParam); isParam {
+		converter.warn(jsonsem.Warning{
+			Message: describe(at) + " is unknown",
+			Hint:    "the ,string option on a type parameter depends on the type argument; annotate the handler",
+		})
+
+		return jsonsem.Type{Kind: jsonsem.KindUnknown}
+	}
+
+	if !quotable(target) {
+		return converter.convert(goType, at)
+	}
+
 	text := jsonsem.Type{Kind: jsonsem.KindString}
+	if isPointer {
+		return jsonsem.Nullable(text)
+	}
 
-	if pointer, ok := goType.Underlying().(*types.Pointer); ok {
-		inner, valid := quotedType(pointer.Elem())
+	return text
+}
 
-		return jsonsem.Nullable(inner), valid
+// quotable is true for booleans, numbers and strings that no marshaler encodes.
+func quotable(goType types.Type) bool {
+	if named, ok := types.Unalias(goType).(*types.Named); ok && known.Marshaler(named) != "" {
+		return false
 	}
 
 	basic, ok := goType.Underlying().(*types.Basic)
-	if !ok || basic.Info()&(types.IsString|types.IsBoolean|types.IsInteger|types.IsFloat) == 0 {
-		return text, false
-	}
 
-	return text, true
+	return ok && basic.Info()&(types.IsString|types.IsBoolean|types.IsInteger|types.IsFloat) != 0
 }
 
 func canBeOmitted(field fields.Field) bool {
