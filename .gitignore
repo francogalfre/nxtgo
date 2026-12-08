@@ -33,3 +33,8 @@ tmp
 # Claude Code worktrees
 .claude/worktrees
 .claude/settings.local.json
+
+# Next.js example app
+testdata/next/.next
+testdata/next/next-env.d.ts
+testdata/next/AGENTS.md
