@@ -1,0 +1,63 @@
+// Package files turns analyzed routes into the TypeScript file tree.
+package files
+
+import (
+	"go/token"
+
+	"github.com/francogalfre/nxtgo/internal/analyze"
+	"github.com/francogalfre/nxtgo/internal/gen"
+	"github.com/francogalfre/nxtgo/internal/gen/ts"
+	"github.com/francogalfre/nxtgo/internal/jsonsem"
+	"github.com/francogalfre/nxtgo/internal/jsonsem/convert"
+)
+
+type generator struct {
+	converter *convert.Converter
+	fileSet   *token.FileSet
+	root      string
+	warnings  []gen.Warning
+}
+
+// routeTypes is one route before its names and imports are known.
+type routeTypes struct {
+	path         string
+	exports      []ts.Statement
+	localPackage string
+	declarations []jsonsem.Declaration
+}
+
+// Generate builds every file; root is the folder warning paths are relative to.
+func Generate(fileSet *token.FileSet, root string, routes []analyze.Route) gen.Result {
+	generator := &generator{converter: convert.New(), fileSet: fileSet, root: root}
+	result := gen.Result{Files: make(map[string][]byte)}
+
+	var collected []routeTypes
+
+	for _, route := range routes {
+		if route.Route.Types == nil {
+			continue
+		}
+
+		if types := generator.routeTypes(route); len(types.exports) > 0 {
+			collected = append(collected, types)
+		}
+	}
+
+	shared := sharedFiles(collected)
+
+	for _, file := range shared.render() {
+		result.Files[file.path] = file.source
+		result.Types += file.types
+	}
+
+	for _, types := range collected {
+		source, count := renderRoute(types, shared)
+		result.Files[types.path] = source
+		result.Types += count
+		result.Routes++
+	}
+
+	result.Warnings = generator.warnings
+
+	return result
+}
