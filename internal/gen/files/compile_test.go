@@ -19,7 +19,7 @@ func TestCorpusCompilesWithTypeScript(t *testing.T) {
 	var paths []string
 
 	for _, name := range corpusCases(t) {
-		result := generateCase(t, name)
+		result := generateCaseWith(t, name, 0)
 
 		if _, err := writer.Write(filepath.Join(directory, name), result.Files); err != nil {
 			t.Fatal(err)

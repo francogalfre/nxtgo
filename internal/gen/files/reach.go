@@ -17,6 +17,11 @@ func reachable(converter *convert.Converter, exports []ts.Statement) []jsonsem.D
 		pending = append(pending, jsonsem.Refs(export.Alias)...)
 	}
 
+	return reachableFrom(converter, pending)
+}
+
+// reachableFrom returns the declarations of the keys and of everything they point at.
+func reachableFrom(converter *convert.Converter, pending []jsonsem.Key) []jsonsem.Declaration {
 	seen := map[jsonsem.Key]bool{}
 
 	var found []jsonsem.Declaration

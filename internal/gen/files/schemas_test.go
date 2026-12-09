@@ -1,0 +1,136 @@
+package files
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/francogalfre/nxtgo/internal/gen/zod"
+	"github.com/francogalfre/nxtgo/internal/writer"
+)
+
+// wantParsed is what runtime.cjs must print for each sample of the validated case.
+var wantParsed = map[string]string{
+	"valid order":                        "true",
+	"empty note is allowed by omitempty": "true",
+	"bad email":                          "false",
+	"null contact with required":         "false",
+	"priority outside oneof":             "false",
+	"no lines":                           "false",
+	"quantity above lte":                 "false",
+	"accepted false with required":       "false",
+	"recursive child without name":       "false",
+	"note longer than max":               "false",
+	"update status with a space":         "true",
+	"update status outside oneof":        "false",
+	"params":                             "true",
+	"query":                              "true",
+}
+
+func TestSchemasCompileAndValidateWithZod4(t *testing.T) {
+	checkSchemas(t, "4", zod.Version4)
+}
+
+func TestSchemasCompileAndValidateWithZod3(t *testing.T) {
+	checkSchemas(t, "3", zod.Version3)
+}
+
+// checkSchemas installs Zod, compiles every generated schema with tsc and runs the samples of the validated case.
+func checkSchemas(t *testing.T, major string, version zod.Version) {
+	t.Helper()
+
+	npm, npmErr := exec.LookPath("npm")
+	node, nodeErr := exec.LookPath("node")
+
+	if npmErr != nil || nodeErr != nil {
+		t.Skip("npm and node are needed to check the generated schemas")
+	}
+
+	directory := t.TempDir()
+	run(t, directory, npm, "init", "-y", "--silent")
+
+	if output, err := command(directory, npm, "install", "--no-audit", "--no-fund", "--silent", "zod@"+major, "typescript@5").CombinedOutput(); err != nil {
+		t.Skipf("cannot install zod@%s, probably offline: %v\n%s", major, err, output)
+	}
+
+	paths := writeCorpus(t, directory, version)
+
+	arguments := []string{
+		"--strict", "--outDir", "out", "--target", "es2022", "--module", "commonjs",
+		"--moduleResolution", "node10", "--lib", "es2022,dom", "--esModuleInterop",
+	}
+	run(t, directory, filepath.Join(directory, "node_modules", ".bin", "tsc"), append(arguments, paths...)...)
+
+	script, err := os.ReadFile(filepath.Join(corpusRoot(), "validated", "runtime.cjs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(directory, "runtime.cjs"), script, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	compareParsed(t, run(t, directory, node, "runtime.cjs"))
+}
+
+// writeCorpus writes every case with schemas for version and returns the TypeScript files.
+func writeCorpus(t *testing.T, directory string, version zod.Version) []string {
+	t.Helper()
+
+	var paths []string
+
+	for _, name := range corpusCases(t) {
+		if caseVersion(name) == 0 {
+			continue
+		}
+
+		result := generateCaseWith(t, name, version)
+
+		if _, err := writer.Write(filepath.Join(directory, name), result.Files); err != nil {
+			t.Fatal(err)
+		}
+
+		for path := range result.Files {
+			paths = append(paths, filepath.Join(name, filepath.FromSlash(path)))
+		}
+	}
+
+	return paths
+}
+
+func compareParsed(t *testing.T, output string) {
+	t.Helper()
+
+	got := map[string]string{}
+
+	for line := range strings.SplitSeq(strings.TrimSpace(output), "\n") {
+		name, parsed, _ := strings.Cut(line, "\t")
+		got[name] = parsed
+	}
+
+	for name, want := range wantParsed {
+		if got[name] != want {
+			t.Errorf("sample %q parsed = %q, want %q", name, got[name], want)
+		}
+	}
+}
+
+func command(directory, program string, arguments ...string) *exec.Cmd {
+	prepared := exec.Command(program, arguments...)
+	prepared.Dir = directory
+
+	return prepared
+}
+
+func run(t *testing.T, directory, program string, arguments ...string) string {
+	t.Helper()
+
+	output, err := command(directory, program, arguments...).CombinedOutput()
+	if err != nil {
+		t.Fatalf("%s %s failed: %v\n%s", filepath.Base(program), strings.Join(arguments, " "), err, output)
+	}
+
+	return string(output)
+}

@@ -1,6 +1,8 @@
 // Package jsonsem holds the neutral TypeScript type model that Go types are mapped to.
 package jsonsem
 
+import "go/token"
+
 type Kind int
 
 const (
@@ -38,6 +40,10 @@ type Field struct {
 	Name     string
 	Optional bool
 	Type     Type
+	// Validate is the validate struct tag of the Go field, empty when there is none.
+	Validate string
+	// Pos is where the Go field is declared, zero when the field has no Go source.
+	Pos token.Pos
 }
 
 // Declaration is a named Go type that becomes an interface or a type alias.

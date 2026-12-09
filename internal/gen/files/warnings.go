@@ -2,9 +2,11 @@ package files
 
 import (
 	"path/filepath"
+	"strconv"
 
 	"github.com/francogalfre/nxtgo/internal/analyze"
 	"github.com/francogalfre/nxtgo/internal/gen"
+	"github.com/francogalfre/nxtgo/internal/gen/zod"
 )
 
 func (generator *generator) addAnalyzerWarnings(route analyze.Route) {
@@ -23,6 +25,17 @@ func (generator *generator) addTypeWarnings(route analyze.Route, method string) 
 			File: file, Method: method, Message: warning.Message, Hint: warning.Hint,
 		})
 	}
+}
+
+// warningFile points at the Go field when it is known, and at the schema file otherwise.
+func (generator *generator) warningFile(schemaPath string, warning zod.Warning) string {
+	if !warning.Pos.IsValid() {
+		return schemaPath
+	}
+
+	position := generator.fileSet.Position(warning.Pos)
+
+	return generator.relative(position.Filename) + ":" + strconv.Itoa(position.Line)
 }
 
 func (generator *generator) handlerFile(route analyze.Route, method string) string {

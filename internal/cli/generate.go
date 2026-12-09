@@ -2,69 +2,35 @@ package cli
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io"
 	"time"
 
-	"github.com/francogalfre/nxtgo/internal/analyze/routes"
-	discoverroutes "github.com/francogalfre/nxtgo/internal/discover/routes"
-	"github.com/francogalfre/nxtgo/internal/gen/files"
-	"github.com/francogalfre/nxtgo/internal/load"
-	"github.com/francogalfre/nxtgo/internal/load/program"
-	"github.com/francogalfre/nxtgo/internal/writer"
+	"github.com/francogalfre/nxtgo/internal/config"
+	"github.com/francogalfre/nxtgo/internal/ui"
+	"github.com/francogalfre/nxtgo/internal/ui/step"
+	"github.com/francogalfre/nxtgo/internal/ui/summary"
 )
 
-func generate(ctx context.Context, inputDirectory, outputDirectory string, standardOutput io.Writer) error {
+func generate(ctx context.Context, settings config.Config, env environment) error {
 	started := time.Now()
+	run := &pipeline{settings: settings}
 
-	appDirectory, err := discoverroutes.AppDirectory(inputDirectory)
-	if err != nil {
+	tasks := []step.Task{
+		{Working: "Finding routes", Do: run.find},
+		{Working: "Type-checking route packages", Do: func() (string, error) { return run.typeCheck(ctx) }},
+		{Working: "Analyzing handlers", Do: run.analyze},
+		{Working: "Writing files", Do: run.write},
+	}
+
+	if err := step.Run(env.standardOutput, env.theme, env.interactive, tasks); err != nil {
 		return err
 	}
 
-	found, discoverWarnings, err := discoverroutes.Find(appDirectory)
-	if err != nil {
-		return err
-	}
+	counts := summary.Counts{Routes: run.result.Routes, Types: run.result.Types, Output: settings.Out, Zod: settings.Zod, Elapsed: time.Since(started)}
+	width := ui.Width(env.standardOutput)
+	report := "\n" + summary.Render(env.theme, counts, width) + warningBlock(env, generationWarnings(run.discovered, run.result))
 
-	loaded, err := program.Load(ctx, appDirectory, found)
-	if err != nil {
-		return err
-	}
-
-	if err := loadProblems(loaded); err != nil {
-		return err
-	}
-
-	root := loaded.ModuleRoot
-	if root == "" {
-		root = inputDirectory
-	}
-
-	result := files.Generate(loaded.FileSet, root, routes.Analyze(loaded))
-	if _, err := writer.Write(outputDirectory, result.Files); err != nil {
-		return err
-	}
-
-	_, err = fmt.Fprint(standardOutput, report(result, discoverWarnings, time.Since(started)))
+	_, err := fmt.Fprint(env.standardOutput, report)
 
 	return err
-}
-
-// loadProblems joins the errors of every route, so one run shows them all.
-func loadProblems(loaded *load.Program) error {
-	var problems []error
-
-	for _, route := range loaded.Routes {
-		for _, routeErr := range route.Errors {
-			problems = append(problems, fmt.Errorf("route %s: %w", route.Route.OutputPath, routeErr))
-		}
-	}
-
-	if len(problems) == 0 {
-		return nil
-	}
-
-	return fmt.Errorf("cannot load the Go code, fix these errors and run nxtgo again:\n%w", errors.Join(problems...))
 }

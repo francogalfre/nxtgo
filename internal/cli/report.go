@@ -2,25 +2,40 @@ package cli
 
 import (
 	"fmt"
-	"strings"
-	"time"
 
 	"github.com/francogalfre/nxtgo/internal/discover"
 	"github.com/francogalfre/nxtgo/internal/gen"
+	"github.com/francogalfre/nxtgo/internal/ui"
+	"github.com/francogalfre/nxtgo/internal/ui/warnings"
 )
 
-func report(result gen.Result, discovered []discover.Warning, elapsed time.Duration) string {
-	var out strings.Builder
+// warningBlock is a blank line and the warnings, or nothing when there are none.
+func warningBlock(env environment, items []warnings.Item) string {
+	if len(items) == 0 {
+		return ""
+	}
 
-	fmt.Fprintf(&out, "nxtgo  %d routes, %d types generated in %.1fs\n", result.Routes, result.Types, elapsed.Seconds())
+	return "\n" + warnings.Render(env.theme, items, ui.Width(env.standardOutput))
+}
+
+func generationWarnings(discovered []discover.Warning, result gen.Result) []warnings.Item {
+	var items []warnings.Item
 
 	for _, warning := range discovered {
-		fmt.Fprintf(&out, "  warn  %s: %s\n", warning.Directory, warning.Message)
+		items = append(items, warnings.Item{File: warning.Directory, Message: warning.Message})
 	}
 
 	for _, warning := range result.Warnings {
-		fmt.Fprintf(&out, "  warn  %s %s: %s\n        %s\n", warning.File, warning.Method, warning.Message, warning.Hint)
+		items = append(items, warnings.Item{File: warning.File, Method: warning.Method, Message: warning.Message, Hint: warning.Hint})
 	}
 
-	return out.String()
+	return items
+}
+
+func count(number int, noun string) string {
+	if number == 1 {
+		return fmt.Sprintf("1 %s", noun)
+	}
+
+	return fmt.Sprintf("%d %ss", number, noun)
 }

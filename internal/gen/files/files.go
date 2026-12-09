@@ -3,10 +3,12 @@ package files
 
 import (
 	"go/token"
+	"go/types"
 
 	"github.com/francogalfre/nxtgo/internal/analyze"
 	"github.com/francogalfre/nxtgo/internal/gen"
 	"github.com/francogalfre/nxtgo/internal/gen/ts"
+	"github.com/francogalfre/nxtgo/internal/gen/zod"
 	"github.com/francogalfre/nxtgo/internal/jsonsem"
 	"github.com/francogalfre/nxtgo/internal/jsonsem/convert"
 )
@@ -24,10 +26,15 @@ type routeTypes struct {
 	exports      []ts.Statement
 	localPackage string
 	declarations []jsonsem.Declaration
+	// inputs are the params, query and body exports, the ones Zod validates.
+	inputs            []ts.Statement
+	inputDeclarations []jsonsem.Declaration
 }
 
 // Generate builds every file; root is the folder warning paths are relative to.
-func Generate(fileSet *token.FileSet, root string, routes []analyze.Route) gen.Result {
+// extra lists packages whose every exported type is generated too, which is what scope all asks for.
+// A non-zero version also writes the route.zod.ts files for that Zod version.
+func Generate(fileSet *token.FileSet, root string, routes []analyze.Route, extra []*types.Package, version zod.Version) gen.Result {
 	generator := &generator{converter: convert.New(), fileSet: fileSet, root: root}
 	result := gen.Result{Files: make(map[string][]byte)}
 
@@ -38,12 +45,12 @@ func Generate(fileSet *token.FileSet, root string, routes []analyze.Route) gen.R
 			continue
 		}
 
-		if types := generator.routeTypes(route); len(types.exports) > 0 {
-			collected = append(collected, types)
+		if exported := generator.routeTypes(route); len(exported.exports) > 0 {
+			collected = append(collected, exported)
 		}
 	}
 
-	shared := sharedFiles(collected)
+	shared := sharedFiles(collected, generator.moduleDeclarations(extra))
 
 	for _, file := range shared.render() {
 		result.Files[file.path] = file.source
@@ -55,6 +62,12 @@ func Generate(fileSet *token.FileSet, root string, routes []analyze.Route) gen.R
 		result.Files[types.path] = source
 		result.Types += count
 		result.Routes++
+	}
+
+	if version != 0 {
+		for path, source := range generator.schemaFiles(collected, shared, version) {
+			result.Files[path] = source
+		}
 	}
 
 	result.Warnings = generator.warnings

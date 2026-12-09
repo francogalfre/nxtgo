@@ -3,6 +3,7 @@ package files
 import (
 	"context"
 	"flag"
+	"go/types"
 	"os"
 	"path/filepath"
 	"sort"
@@ -12,6 +13,7 @@ import (
 	"github.com/francogalfre/nxtgo/internal/analyze/routes"
 	discover "github.com/francogalfre/nxtgo/internal/discover/routes"
 	"github.com/francogalfre/nxtgo/internal/gen"
+	"github.com/francogalfre/nxtgo/internal/gen/zod"
 	"github.com/francogalfre/nxtgo/internal/load/program"
 )
 
@@ -45,6 +47,12 @@ func corpusCases(t *testing.T) []string {
 func generateCase(t *testing.T, name string) gen.Result {
 	t.Helper()
 
+	return generateCaseWith(t, name, caseVersion(name))
+}
+
+func generateCaseWith(t *testing.T, name string, version zod.Version) gen.Result {
+	t.Helper()
+
 	appDirectory := filepath.Join(corpusRoot(), name, "app")
 
 	found, _, err := discover.Find(appDirectory)
@@ -57,14 +65,38 @@ func generateCase(t *testing.T, name string) gen.Result {
 		t.Fatal(err)
 	}
 
-	return Generate(loaded.FileSet, loaded.ModuleRoot, routes.Analyze(loaded))
+	var extra []*types.Package
+
+	if _, err := os.Stat(filepath.Join(corpusRoot(), name, "scope-all")); err == nil {
+		extra = ModulePackages(loaded)
+	}
+
+	return Generate(loaded.FileSet, loaded.ModuleRoot, routes.Analyze(loaded), extra, version)
+}
+
+// caseVersion reads the zod marker file: absent means no schemas, empty means Zod 4, "3" means Zod 3.
+func caseVersion(name string) zod.Version {
+	marker, err := os.ReadFile(filepath.Join(corpusRoot(), name, "zod"))
+	if err != nil {
+		return 0
+	}
+
+	return zod.VersionOf(strings.TrimSpace(string(marker)))
+}
+
+func warningLocation(warning gen.Warning) string {
+	if warning.Method == "" {
+		return warning.File + ": "
+	}
+
+	return warning.File + " " + warning.Method + ": "
 }
 
 func warningsText(warnings []gen.Warning) string {
 	var out strings.Builder
 
 	for _, warning := range warnings {
-		out.WriteString(warning.File + " " + warning.Method + ": " + warning.Message + "\n  " + warning.Hint + "\n")
+		out.WriteString(warningLocation(warning) + warning.Message + "\n  " + warning.Hint + "\n")
 	}
 
 	return out.String()
