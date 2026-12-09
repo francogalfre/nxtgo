@@ -2,11 +2,18 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/huh"
+
+	"github.com/francogalfre/nxtgo/internal/config"
+	"github.com/francogalfre/nxtgo/internal/ui"
+	"github.com/francogalfre/nxtgo/internal/wizard/ask"
 )
 
 func copyExampleApp(t *testing.T, destination string) {
@@ -42,10 +49,15 @@ func copyExampleApp(t *testing.T, destination string) {
 	}
 }
 
-func TestRunYesSavesConfigAndGenerates(t *testing.T) {
+func TestRunYesNeverWritesPackageJSON(t *testing.T) {
 	project := t.TempDir()
 	copyExampleApp(t, project)
 	t.Chdir(project)
+
+	before, err := os.ReadFile("package.json")
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	var standardOutput, standardError bytes.Buffer
 
@@ -53,15 +65,13 @@ func TestRunYesSavesConfigAndGenerates(t *testing.T) {
 		t.Fatalf("exit code = %d, stderr = %s", code, standardError.String())
 	}
 
-	manifest, err := os.ReadFile("package.json")
+	after, err := os.ReadFile("package.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	for _, want := range []string{"\"nxtgo\": {", "\"in\": \"app\"", "\"predev\": \"nxtgo --yes\"", "\"dev\": \"next dev --turbopack\""} {
-		if !strings.Contains(string(manifest), want) {
-			t.Errorf("package.json misses %s:\n%s", want, manifest)
-		}
+	if !bytes.Equal(before, after) {
+		t.Errorf("package.json changed:\n%s", after)
 	}
 
 	if _, err := os.Stat(filepath.Join("types", "go", "api", "notes", "route.ts")); err != nil {
@@ -70,5 +80,55 @@ func TestRunYesSavesConfigAndGenerates(t *testing.T) {
 
 	if !strings.HasPrefix(standardOutput.String(), "nxtgo  ") || strings.Contains(standardOutput.String(), "\x1b") {
 		t.Errorf("unexpected plain output:\n%s", standardOutput.String())
+	}
+}
+
+func interactiveEnvironment(ask func(config.Config) (config.Config, error)) environment {
+	var standardOutput bytes.Buffer
+
+	return environment{standardOutput: &standardOutput, theme: ui.Plain, interactive: true, version: "1.2.3", ask: ask}
+}
+
+func TestSettleSavesWizardAnswersAndScripts(t *testing.T) {
+	project := t.TempDir()
+	copyExampleApp(t, project)
+	t.Chdir(project)
+
+	answers := config.Config{In: "app", Out: "generated", Scope: config.ScopeRoutes, Scripts: true}
+	env := interactiveEnvironment(func(config.Config) (config.Config, error) { return answers, nil })
+
+	got, err := settle(config.Overrides{}, env)
+	if err != nil || got != answers {
+		t.Fatalf("settle = %+v, %v", got, err)
+	}
+
+	manifest, err := os.ReadFile("package.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{"\"nxtgo\": {", "\"out\": \"generated\"", "\"predev\": \"nxtgo --yes\""} {
+		if !strings.Contains(string(manifest), want) {
+			t.Errorf("package.json misses %s:\n%s", want, manifest)
+		}
+	}
+}
+
+func TestRunWizardAbortWritesNothing(t *testing.T) {
+	project := t.TempDir()
+	copyExampleApp(t, project)
+	t.Chdir(project)
+
+	before, _ := os.ReadFile("package.json")
+	env := interactiveEnvironment(func(config.Config) (config.Config, error) { return config.Config{}, huh.ErrUserAborted })
+
+	err := execute(context.Background(), config.Overrides{}, env)
+	if !ask.Aborted(err) {
+		t.Fatalf("err = %v, want an abort", err)
+	}
+
+	after, _ := os.ReadFile("package.json")
+	if !bytes.Equal(before, after) {
+		t.Errorf("package.json changed after abort:\n%s", after)
 	}
 }

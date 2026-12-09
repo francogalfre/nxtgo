@@ -14,7 +14,7 @@ The product is a single command: `npx nxtgo` (alias `nxtgo run`). The first time
 | 4 | Which structs to include | Those used by the routes (the other option is all exported structs in the module) |
 | 5 | Regenerate automatically on `dev` and `build` | Yes, adjusting the `package.json` scripts |
 
-The answers are stored under a `"nxtgo"` key inside `package.json`. No new file is created in the user's project root. With `--yes` the wizard is skipped and the defaults are used (for CI).
+The answers are stored under a `"nxtgo"` key inside `package.json`. No new file is created in the user's project root. With `--yes`, or when stdin or stdout is not a terminal, the wizard is skipped and the detected defaults plus the flags are used in memory. Nothing is written to `package.json`: only the wizard saves the answers and adds the `predev` and `prebuild` scripts, so CI never modifies the project.
 
 ## Output: a mirror of the route tree
 
@@ -37,12 +37,23 @@ Each `route.ts` exports predictable names per method: `GETResponse`, `POSTBody`,
 
 | Flag | Effect |
 | --- | --- |
-| `--in <dir>` / `--out <dir>` | Change the input and output folders |
+| `--in <dir>` / `--out <dir>` | Change the routes folder (`app` or `src/app`, the folder that holds the `route.go` files) and the output folder |
 | `--zod` / `--no-zod` | Force Zod on or off |
 | `--all` | Include all exported structs in the module (see the risk in [roadmap.md](./roadmap.md)) |
 | `--watch` | Regenerate when `.go` files change |
 | `--check` | Writes nothing; exits with an error if types are out of date (CI) |
-| `--yes` | Does not ask; uses saved answers or defaults |
+| `--yes` | Does not ask and does not write `package.json`; uses saved answers or defaults |
+
+`--zod` with `--no-zod` is a usage error. `nxtgo run` is an alias of `nxtgo`. A routes folder that does not exist is an error that names the folder and suggests `app` or `src/app`.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Success, `--version`, or `--help` |
+| 1 | Runtime failure (missing folder, Go code that does not load, unreadable `package.json`) |
+| 2 | Usage error (unknown flag, unexpected argument, `--zod` with `--no-zod`) |
+| 130 | The user cancelled the wizard with ctrl+c; nothing was written |
 
 ## Summary and warnings
 

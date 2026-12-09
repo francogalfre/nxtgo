@@ -73,7 +73,7 @@ func loadProblems(loaded *load.Program) error {
 func requireDirectory(path string) error {
 	info, err := os.Stat(path)
 	if err != nil || !info.IsDir() {
-		return fmt.Errorf("no routes folder at %s: set it with --in, for example --in src/app", path)
+		return fmt.Errorf("no routes folder at %q: run nxtgo from the project root or set the folder with --in, for example --in app or --in src/app", path)
 	}
 
 	return nil

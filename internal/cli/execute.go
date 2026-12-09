@@ -11,7 +11,6 @@ import (
 	"github.com/francogalfre/nxtgo/internal/ui/banner"
 	"github.com/francogalfre/nxtgo/internal/ui/warnings"
 	"github.com/francogalfre/nxtgo/internal/wizard"
-	"github.com/francogalfre/nxtgo/internal/wizard/ask"
 	"github.com/francogalfre/nxtgo/internal/wizard/defaults"
 )
 
@@ -22,9 +21,10 @@ type environment struct {
 	theme          ui.Theme
 	interactive    bool
 	version        string
+	ask            func(config.Config) (config.Config, error)
 }
 
-// execute settles the config (saved, asked or default), then generates.
+// execute settles the config (saved, asked, or defaults kept in memory), then generates.
 func execute(ctx context.Context, overrides config.Overrides, env environment) error {
 	settings, err := settle(overrides, env)
 	if err != nil {
@@ -45,16 +45,18 @@ func settle(overrides config.Overrides, env environment) (config.Config, error) 
 	}
 
 	suggested := config.Merge(defaults.Detect(projectRoot), overrides)
-
-	if env.interactive {
-		fmt.Fprintln(env.standardOutput, banner.Render(env.theme, env.version))
-
-		if suggested, err = ask.Run(suggested); err != nil {
-			return config.Config{}, err
-		}
+	if !env.interactive {
+		return suggested, nil
 	}
 
-	return suggested, save(suggested, env)
+	fmt.Fprintln(env.standardOutput, banner.Render(env.theme, env.version))
+
+	answers, err := env.ask(suggested)
+	if err != nil {
+		return config.Config{}, err
+	}
+
+	return answers, save(answers, env)
 }
 
 func save(settings config.Config, env environment) error {

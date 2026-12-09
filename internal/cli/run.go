@@ -8,12 +8,14 @@ import (
 	"os"
 
 	"github.com/francogalfre/nxtgo/internal/ui"
+	"github.com/francogalfre/nxtgo/internal/wizard/ask"
 )
 
 const (
 	exitSuccess = 0
 	exitFailure = 1
 	exitUsage   = 2
+	exitAborted = 130
 )
 
 func Run(arguments []string, standardOutput, standardError io.Writer, version string) int {
@@ -37,9 +39,16 @@ func Run(arguments []string, standardOutput, standardError io.Writer, version st
 		theme:          ui.ForWriter(standardOutput),
 		interactive:    !parsed.yes && ui.IsTerminal(os.Stdin) && ui.IsTerminal(standardOutput),
 		version:        version,
+		ask:            ask.Run,
 	}
 
 	if err := execute(context.Background(), parsed.overrides, environment); err != nil {
+		if ask.Aborted(err) {
+			fmt.Fprintln(standardError, "nxtgo: cancelled, nothing was written")
+
+			return exitAborted
+		}
+
 		fmt.Fprintf(standardError, "nxtgo: %v\n", err)
 
 		return exitFailure
