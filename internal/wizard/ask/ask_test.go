@@ -1,23 +1,14 @@
 package ask
 
 import (
+	"errors"
 	"testing"
 
-	"github.com/francogalfre/nxtgo/internal/config"
+	"github.com/francogalfre/nxtgo/internal/ui/field"
 )
 
-func TestFormBindsToTheSuggestedAnswers(t *testing.T) {
-	answers := config.Defaults()
-
-	if newForm(&answers) == nil {
-		t.Fatal("no form built")
-	}
-
-	if err := required(""); err == nil {
-		t.Error("an empty path must be rejected")
-	}
-
-	if err := required("app"); err != nil {
-		t.Errorf("a path must be accepted: %v", err)
+func TestAbortedRecognizesTheFieldAbort(t *testing.T) {
+	if !Aborted(field.ErrAborted) || Aborted(errors.New("other")) {
+		t.Error("Aborted must match only the field abort")
 	}
 }

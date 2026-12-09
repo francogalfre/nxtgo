@@ -9,33 +9,55 @@ import (
 
 	"github.com/francogalfre/nxtgo/internal/analyze/routes"
 	"github.com/francogalfre/nxtgo/internal/config"
+	"github.com/francogalfre/nxtgo/internal/discover"
 	discoverroutes "github.com/francogalfre/nxtgo/internal/discover/routes"
+	"github.com/francogalfre/nxtgo/internal/gen"
 	"github.com/francogalfre/nxtgo/internal/gen/files"
 	"github.com/francogalfre/nxtgo/internal/load"
 	"github.com/francogalfre/nxtgo/internal/load/program"
+	"github.com/francogalfre/nxtgo/internal/ui/spinner"
 	"github.com/francogalfre/nxtgo/internal/writer"
 )
 
 func generate(ctx context.Context, settings config.Config, env environment) error {
 	started := time.Now()
+
+	var result gen.Result
+	var discoverWarnings []discover.Warning
+
+	err := spinner.Run(env.standardOutput, env.theme, env.interactive, "Generating types", func() (runErr error) {
+		result, discoverWarnings, runErr = build(ctx, settings)
+
+		return runErr
+	})
+	if err != nil {
+		return err
+	}
+
+	_, err = fmt.Fprint(env.standardOutput, report(env.theme, result, discoverWarnings, time.Since(started)))
+
+	return err
+}
+
+func build(ctx context.Context, settings config.Config) (gen.Result, []discover.Warning, error) {
 	appDirectory := settings.In
 
 	if err := requireDirectory(appDirectory); err != nil {
-		return err
+		return gen.Result{}, nil, err
 	}
 
 	found, discoverWarnings, err := discoverroutes.Find(appDirectory)
 	if err != nil {
-		return err
+		return gen.Result{}, nil, err
 	}
 
 	loaded, err := program.Load(ctx, appDirectory, found)
 	if err != nil {
-		return err
+		return gen.Result{}, nil, err
 	}
 
 	if err := loadProblems(loaded); err != nil {
-		return err
+		return gen.Result{}, nil, err
 	}
 
 	root := loaded.ModuleRoot
@@ -45,12 +67,10 @@ func generate(ctx context.Context, settings config.Config, env environment) erro
 
 	result := files.Generate(loaded.FileSet, root, routes.Analyze(loaded))
 	if _, err := writer.Write(settings.Out, result.Files); err != nil {
-		return err
+		return gen.Result{}, nil, err
 	}
 
-	_, err = fmt.Fprint(env.standardOutput, report(env.theme, result, discoverWarnings, time.Since(started)))
-
-	return err
+	return result, discoverWarnings, nil
 }
 
 // loadProblems joins the errors of every route, so one run shows them all.

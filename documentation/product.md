@@ -16,6 +16,14 @@ The product is a single command: `npx nxtgo` (alias `nxtgo run`). The first time
 
 The answers are stored under a `"nxtgo"` key inside `package.json`. No new file is created in the user's project root. With `--yes`, or when stdin or stdout is not a terminal, the wizard is skipped and the detected defaults plus the flags are used in memory. Nothing is written to `package.json`: only the wizard saves the answers and adds the `predev` and `prebuild` scripts, so CI never modifies the project.
 
+### Look and feel
+
+- Clack style: a `┌  Set up nxtgo` header, one question at a time, a `│` gutter, `◆` for the active question and `◇` for answered ones. Each answered question collapses to two dim lines (question and answer), and a `└  Saved to package.json` line closes the flow.
+- Defaults are pre-filled. The yes or no questions sit on one line (`● Yes / ○ No`). Choosing all exported structs shows its warning as a dim note under the option.
+- The logo is a solid block "NXTGO" with the tagline and version below it. On a terminal narrower than the logo it falls back to the word `nxtgo`.
+- The logo sweeps in from the left in about 400 ms, only when stdout is a terminal, colors are on, and neither `NO_COLOR`, `TERM=dumb` nor `CI` is set. Otherwise it prints static. Without a terminal (pipes, `--yes`, CI) no logo and no prompts are printed.
+- A spinner shows while types are generated, only on a terminal. The success line is `✔ 3 routes, 13 types generated in 0.4s` and warnings use a yellow `▲`. Without colors the plain `nxtgo  ...` and `warn` formats are kept.
+
 ## Output: a mirror of the route tree
 
 ```

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/francogalfre/nxtgo/internal/config"
 	"github.com/francogalfre/nxtgo/internal/ui"
 	"github.com/francogalfre/nxtgo/internal/wizard/ask"
 )
@@ -34,12 +35,15 @@ func Run(arguments []string, standardOutput, standardError io.Writer, version st
 		return exitSuccess
 	}
 
+	theme := ui.ForWriter(standardOutput)
 	environment := environment{
 		standardOutput: standardOutput,
-		theme:          ui.ForWriter(standardOutput),
+		theme:          theme,
 		interactive:    !parsed.yes && ui.IsTerminal(os.Stdin) && ui.IsTerminal(standardOutput),
 		version:        version,
-		ask:            ask.Run,
+		ask: func(suggested config.Config) (config.Config, error) {
+			return ask.Run(standardOutput, theme, suggested)
+		},
 	}
 
 	if err := execute(context.Background(), parsed.overrides, environment); err != nil {

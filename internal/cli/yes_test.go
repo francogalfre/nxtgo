@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charmbracelet/huh"
+	"github.com/francogalfre/nxtgo/internal/ui/field"
 
 	"github.com/francogalfre/nxtgo/internal/config"
 	"github.com/francogalfre/nxtgo/internal/ui"
@@ -120,7 +120,7 @@ func TestRunWizardAbortWritesNothing(t *testing.T) {
 	t.Chdir(project)
 
 	before, _ := os.ReadFile("package.json")
-	env := interactiveEnvironment(func(config.Config) (config.Config, error) { return config.Config{}, huh.ErrUserAborted })
+	env := interactiveEnvironment(func(config.Config) (config.Config, error) { return config.Config{}, field.ErrAborted })
 
 	err := execute(context.Background(), config.Overrides{}, env)
 	if !ask.Aborted(err) {

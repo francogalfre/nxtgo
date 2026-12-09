@@ -8,7 +8,8 @@ import (
 	"github.com/francogalfre/nxtgo/internal/config"
 	"github.com/francogalfre/nxtgo/internal/config/packagejson"
 	"github.com/francogalfre/nxtgo/internal/ui"
-	"github.com/francogalfre/nxtgo/internal/ui/banner"
+	"github.com/francogalfre/nxtgo/internal/ui/clack"
+	"github.com/francogalfre/nxtgo/internal/ui/logo"
 	"github.com/francogalfre/nxtgo/internal/ui/warnings"
 	"github.com/francogalfre/nxtgo/internal/wizard"
 	"github.com/francogalfre/nxtgo/internal/wizard/defaults"
@@ -49,7 +50,7 @@ func settle(overrides config.Overrides, env environment) (config.Config, error) 
 		return suggested, nil
 	}
 
-	fmt.Fprintln(env.standardOutput, banner.Render(env.theme, env.version))
+	showLogo(env)
 
 	answers, err := env.ask(suggested)
 	if err != nil {
@@ -65,6 +66,8 @@ func save(settings config.Config, env environment) error {
 		return err
 	}
 
+	fmt.Fprint(env.standardOutput, clack.Outro(env.theme, "Saved to package.json"))
+
 	var items []warnings.Item
 	for _, note := range notes {
 		items = append(items, warnings.Item{File: "package.json", Message: note})
@@ -77,4 +80,15 @@ func save(settings config.Config, env environment) error {
 	_, err = fmt.Fprint(env.standardOutput, warnings.Render(env.theme, items))
 
 	return err
+}
+
+func showLogo(env environment) {
+	width := ui.Width(env.standardOutput)
+	if env.theme.Animated() {
+		logo.Animate(env.standardOutput, env.theme, env.version, width)
+
+		return
+	}
+
+	fmt.Fprint(env.standardOutput, logo.Render(env.theme, env.version, width))
 }
