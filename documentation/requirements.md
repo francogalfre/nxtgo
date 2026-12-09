@@ -99,9 +99,65 @@ Proposed in M1 and fixed by the golden files in `testdata/go/`. Any change after
 
 ## 7. Zod schemas (optional)
 
-- Generate from the `validate` tags of go-playground/validator: `required`, `min`, `max`, `len`, `email`, `url`, `uuid`, `oneof`, `gte`, `lte`.
-- Detect the Zod version in `package.json`; default to Zod 4 with `import { z } from "zod"`.
-- A `route.zod.ts` file next to `route.ts`, covering body, params, and query. An unsupported tag produces a comment and a warning, never an incorrect schema.
+Written when the `zod` answer is on (`--zod`, or the wizard). One `route.zod.ts` sits next to each `route.ts` that has params, query or a body; a route with none of them gets no file. Responses are never validated.
+
+### Versions
+
+The Zod major version is read from `dependencies` or `devDependencies` of `package.json`. A range starting with `3` (`^3.23.8`, `~3.22.0`) writes Zod 3; anything else, including no dependency, writes Zod 4. Both import `{ z } from "zod"`. The only difference is where Zod 4 moved the string formats:
+
+| Check | Zod 4 | Zod 3 |
+| --- | --- | --- |
+| `email` | `z.email()` | `z.string().email()` |
+| `url` | `z.url()` | `z.string().url()` |
+| `uuid` | `z.uuid()` | `z.string().uuid()` |
+
+### Layout
+
+- `route.zod.ts` exports `ParamsSchema`, `<METHOD>QuerySchema` and `<METHOD>BodySchema`. Named types the body reaches are exported consts named `<Type>Schema` (`export const CreateNoteRequestSchema = z.object({...})`), defined before they are used. There is no `export type`: `route.ts` has the types.
+- Types from other packages go once to `shared/<package>.zod.ts` and are imported by the route files, as `shared/<package>.ts` is for types. A shared file only holds the types some request body reaches.
+- A request body that is a named type is `export const POSTBodySchema = CreateNoteRequestSchema;`, as in `route.ts`.
+- Names follow `route.ts`: a collision gets the package prefix in both.
+
+### Mapping
+
+The schema mirrors section 4 exactly.
+
+| In the model | Zod |
+| --- | --- |
+| `string`, `number` (every Go number, `int64` included), `boolean` | `z.string()`, `z.number()`, `z.boolean()` |
+| `unknown` | `z.unknown()` |
+| `T[]` | `z.array(T)` |
+| `Record<string, T>` | `z.record(z.string(), T)` |
+| Anonymous object | `z.object({ ... })`, which strips unknown keys as the JSON decoder ignores them |
+| `T \| null` | `T.nullable()` |
+| Optional property | `.optional()` |
+| Union of string literals | `z.enum(["a", "b"])` |
+| Other union | `z.union([A, B])` |
+| Named type | its `<Type>Schema` const |
+| Generic type `Page<T>` | a function: `export const PageSchema = <T extends z.ZodTypeAny>(TSchema: T) => z.object({...})`, used as `PageSchema(TaskSchema)` |
+| Recursive type | `z.lazy(() => NodeSchema)` at the recursive reference, and the const is annotated `: z.ZodType<Node>` with `Node` imported from `route.ts` or the shared types file |
+| Recursive generic type | `z.unknown()` where it is used, and a warning: a function cannot be annotated with its own type |
+| Params | `[id]` is `z.string()`, `[...slug]` is `z.array(z.string())`, `[[...slug]]` adds `.optional()` |
+| Query | every key is `z.string().optional()` |
+
+### Validate tags
+
+Read from the `validate` tag of go-playground/validator, only on struct fields. The tag changes the schema of the field; the JSON contract stays the base.
+
+| Tag | String | Number | Slice |
+| --- | --- | --- | --- |
+| `min=n`, `gte=n` | `.min(n)` (length) | `.min(n)` (value) | `.min(n)` (items) |
+| `max=n`, `lte=n` | `.max(n)` | `.max(n)` | `.max(n)` |
+| `len=n` | `.length(n)` | `.min(n).max(n)` | `.length(n)` |
+| `email`, `url`, `uuid` | see Versions | not supported | not supported |
+| `oneof=a b c` | `z.enum(["a", "b", "c"])`; `'two words'` in single quotes | `z.union([z.literal(1), z.literal(2)])` | not supported |
+| `required` | `.min(1)` unless a check already needs one character | `.refine((value) => value !== 0)` unless `min` or `gte` is above zero | drops `.nullable()` |
+| `omitempty` | property is `.optional()`, and the empty string or 0 passes the other checks | same | property is `.optional()` |
+
+- `required` also drops `.optional()` and `.nullable()`: the value must be present and not null. On a boolean it is `.refine((value) => value)`, as validator wants `true`. On a struct it adds nothing.
+- `required` together with `omitempty` is `omitempty`.
+- Anything else (`dive`, `eqfield`, `required_if`, `a|b` alternatives, a bad parameter, a tag on a type it cannot check) leaves the base schema, puts `// nxtgo: unsupported validate tag "x"` on the line above the property, and adds a warning. `dive` and every tag after it are unsupported, because they check the elements.
+- A schema is never stricter or looser than the JSON contract plus the supported tags. Known approximations: `email`, `url` and `uuid` use Zod's own formats, not validator's regular expressions; `min` and `max` on strings count UTF-16 units in Zod and runes in Go; `[]byte` is a base64 string, so its length checks count characters.
 
 ## 8. Struct scope
 
