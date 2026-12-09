@@ -24,12 +24,28 @@ func Render(theme ui.Theme, items []Item) string {
 			location += " " + item.Method
 		}
 
-		out.WriteString("  " + theme.Warning("warn") + "  " + location + ": " + item.Message + "\n")
+		out.WriteString("  " + marker(theme) + "  " + location + ": " + item.Message + "\n")
 
 		if item.Hint != "" {
-			out.WriteString("        " + theme.Muted(item.Hint) + "\n")
+			out.WriteString(hintIndent(theme) + theme.Muted(item.Hint) + "\n")
 		}
 	}
 
 	return out.String()
+}
+
+func marker(theme ui.Theme) string {
+	if theme.Color() {
+		return theme.Warning("▲")
+	}
+
+	return "warn"
+}
+
+func hintIndent(theme ui.Theme) string {
+	if theme.Color() {
+		return "     "
+	}
+
+	return "        "
 }

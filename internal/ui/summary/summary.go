@@ -18,5 +18,9 @@ type Counts struct {
 func Render(theme ui.Theme, counts Counts) string {
 	line := fmt.Sprintf("%d routes, %d types generated in %.1fs", counts.Routes, counts.Types, counts.Elapsed.Seconds())
 
-	return theme.Accent("nxtgo") + "  " + line + "\n"
+	if theme.Color() {
+		return theme.Success("✔") + " " + line + "\n"
+	}
+
+	return "nxtgo  " + line + "\n"
 }
