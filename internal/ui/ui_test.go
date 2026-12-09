@@ -2,6 +2,7 @@ package ui
 
 import (
 	"bytes"
+	"os"
 	"testing"
 )
 
@@ -24,5 +25,26 @@ func TestForWriterIsPlainWithNoColor(t *testing.T) {
 func TestColoredThemePaints(t *testing.T) {
 	if got := (Theme{color: true}).Muted("x"); got == "" {
 		t.Error("Muted returned an empty string")
+	}
+}
+
+func TestDevNullIsNotATerminal(t *testing.T) {
+	file, err := os.Open(os.DevNull)
+	if err != nil {
+		t.Skip("no /dev/null")
+	}
+
+	defer file.Close()
+
+	if IsTerminal(file) {
+		t.Error("/dev/null reported as a terminal")
+	}
+}
+
+func TestForWriterIsPlainWithDumbTerminal(t *testing.T) {
+	t.Setenv("TERM", "dumb")
+
+	if got := ForWriter(os.Stdout).Success("ok"); got != "ok" {
+		t.Errorf("Success = %q, want plain text", got)
 	}
 }
