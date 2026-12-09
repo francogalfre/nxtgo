@@ -88,6 +88,11 @@ func (run *pipeline) build() {
 func (run *pipeline) write() (string, error) {
 	run.build()
 
+	return run.persist()
+}
+
+// persist writes the built tree and removes what it no longer produces.
+func (run *pipeline) persist() (string, error) {
 	if _, err := writer.Write(run.settings.Out, run.result.Files); err != nil {
 		return "", err
 	}
