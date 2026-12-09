@@ -15,3 +15,12 @@ func TestRenderPlain(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestRenderShowsRemovedOnlyWhenFilesWereRemoved(t *testing.T) {
+	got := Render(ui.Plain, Counts{Routes: 1, Types: 2, Output: "out", Removed: 3, Elapsed: time.Second}, 80)
+	want := "  Routes   1\n  Types    2\n  Output   out\n  Zod      no\n  Removed  3\n  Time     1.0s\n"
+
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

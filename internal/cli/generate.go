@@ -26,7 +26,7 @@ func generate(ctx context.Context, settings config.Config, env environment) erro
 		return err
 	}
 
-	counts := summary.Counts{Routes: run.result.Routes, Types: run.result.Types, Output: settings.Out, Zod: settings.Zod, Elapsed: time.Since(started)}
+	counts := summary.Counts{Routes: run.result.Routes, Types: run.result.Types, Output: settings.Out, Zod: settings.Zod, Removed: run.removed, Elapsed: time.Since(started)}
 	width := ui.Width(env.standardOutput)
 	report := "\n" + summary.Render(env.theme, counts, width) + warningBlock(env, generationWarnings(run.discovered, run.result))
 

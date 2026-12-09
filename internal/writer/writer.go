@@ -10,7 +10,7 @@ import (
 	"sort"
 )
 
-// Write returns how many files it created or changed; stale files are never deleted.
+// Write returns how many files it created or changed; use Prune for stale ones.
 func Write(outputDirectory string, files map[string][]byte) (int, error) {
 	paths := make([]string, 0, len(files))
 	for path := range files {
