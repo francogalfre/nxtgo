@@ -1,4 +1,4 @@
-// Package tags reads the json struct tag the way encoding/json does.
+// Package tags reads the json struct tag the way encoding/json does, and keeps the validate tag as written.
 package tags
 
 import (
@@ -14,9 +14,18 @@ type Tag struct {
 	OmitEmpty bool
 	OmitZero  bool
 	AsString  bool
+	// Validate is the go-playground/validator tag, unparsed.
+	Validate string
 }
 
 func Parse(raw string) Tag {
+	tag := parseJSON(raw)
+	tag.Validate = reflect.StructTag(raw).Get("validate")
+
+	return tag
+}
+
+func parseJSON(raw string) Tag {
 	value, present := reflect.StructTag(raw).Lookup("json")
 	if !present {
 		return Tag{}

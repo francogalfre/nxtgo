@@ -38,6 +38,8 @@ type Field struct {
 	Name     string
 	Optional bool
 	Type     Type
+	// Validate is the validate struct tag of the Go field, empty when there is none.
+	Validate string
 }
 
 // Declaration is a named Go type that becomes an interface or a type alias.

@@ -19,7 +19,7 @@ func (converter *Converter) structFields(structure *types.Struct, owner string) 
 			fieldType = jsonsem.NotNull(fieldType)
 		}
 
-		result = append(result, jsonsem.Field{Name: field.Name, Optional: omitted || field.ViaPointer, Type: fieldType})
+		result = append(result, jsonsem.Field{Name: field.Name, Optional: omitted || field.ViaPointer, Type: fieldType, Validate: field.Tag.Validate})
 	}
 
 	return result
