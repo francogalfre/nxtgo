@@ -19,7 +19,7 @@ type sharedSet struct {
 	declarations map[jsonsem.Key]jsonsem.Declaration
 }
 
-func sharedFiles(collected []routeTypes) *sharedSet {
+func sharedFiles(collected []routeTypes, extra []jsonsem.Declaration) *sharedSet {
 	set := &sharedSet{
 		byPackage:    map[string]*sharedFile{},
 		declared:     map[jsonsem.Key]string{},
@@ -30,18 +30,29 @@ func sharedFiles(collected []routeTypes) *sharedSet {
 
 	for _, route := range collected {
 		for _, declaration := range route.declarations {
-			if declaration.Package == route.localPackage {
-				continue
+			if declaration.Package != route.localPackage {
+				set.add(declaration, names)
 			}
-
-			set.declarations[declaration.Key()] = declaration
-			names[declaration.Package] = declaration.PackageName
-			set.byPackage[declaration.Package] = &sharedFile{}
 		}
 	}
 
-	assignPaths(set, names)
+	for _, declaration := range extra {
+		set.add(declaration, names)
+	}
 
+	assignPaths(set, names)
+	set.nameDeclarations()
+
+	return set
+}
+
+func (set *sharedSet) add(declaration jsonsem.Declaration, names map[string]string) {
+	set.declarations[declaration.Key()] = declaration
+	names[declaration.Package] = declaration.PackageName
+	set.byPackage[declaration.Package] = &sharedFile{}
+}
+
+func (set *sharedSet) nameDeclarations() {
 	for key, declaration := range set.declarations {
 		file := set.byPackage[key.Package]
 		file.declarations = append(file.declarations, declaration)
@@ -57,8 +68,6 @@ func sharedFiles(collected []routeTypes) *sharedSet {
 			set.declared[declaration.Key()] = file.table.claim(declaration)
 		}
 	}
-
-	return set
 }
 
 // assignPaths names each shared file after its package, and after more of its path when packages share a name.

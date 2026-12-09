@@ -3,6 +3,7 @@ package files
 import (
 	"context"
 	"flag"
+	"go/types"
 	"os"
 	"path/filepath"
 	"sort"
@@ -57,7 +58,13 @@ func generateCase(t *testing.T, name string) gen.Result {
 		t.Fatal(err)
 	}
 
-	return Generate(loaded.FileSet, loaded.ModuleRoot, routes.Analyze(loaded))
+	var extra []*types.Package
+
+	if _, err := os.Stat(filepath.Join(corpusRoot(), name, "scope-all")); err == nil {
+		extra = ModulePackages(loaded)
+	}
+
+	return Generate(loaded.FileSet, loaded.ModuleRoot, routes.Analyze(loaded), extra)
 }
 
 func warningsText(warnings []gen.Warning) string {

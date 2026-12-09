@@ -3,6 +3,7 @@ package files
 
 import (
 	"go/token"
+	"go/types"
 
 	"github.com/francogalfre/nxtgo/internal/analyze"
 	"github.com/francogalfre/nxtgo/internal/gen"
@@ -27,7 +28,8 @@ type routeTypes struct {
 }
 
 // Generate builds every file; root is the folder warning paths are relative to.
-func Generate(fileSet *token.FileSet, root string, routes []analyze.Route) gen.Result {
+// extra lists packages whose every exported type is generated too, which is what scope all asks for.
+func Generate(fileSet *token.FileSet, root string, routes []analyze.Route, extra []*types.Package) gen.Result {
 	generator := &generator{converter: convert.New(), fileSet: fileSet, root: root}
 	result := gen.Result{Files: make(map[string][]byte)}
 
@@ -38,12 +40,12 @@ func Generate(fileSet *token.FileSet, root string, routes []analyze.Route) gen.R
 			continue
 		}
 
-		if types := generator.routeTypes(route); len(types.exports) > 0 {
-			collected = append(collected, types)
+		if exported := generator.routeTypes(route); len(exported.exports) > 0 {
+			collected = append(collected, exported)
 		}
 	}
 
-	shared := sharedFiles(collected)
+	shared := sharedFiles(collected, generator.moduleDeclarations(extra))
 
 	for _, file := range shared.render() {
 		result.Files[file.path] = file.source
