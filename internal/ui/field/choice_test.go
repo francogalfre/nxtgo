@@ -4,44 +4,69 @@ import (
 	"reflect"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
-
 	"github.com/francogalfre/nxtgo/internal/ui"
 )
 
 func TestInlineConfirmPlain(t *testing.T) {
 	field := &choice{options: []Option{{Value: "yes", Label: "Yes"}, {Value: "no", Label: "No"}}, inline: true}
 
-	if got, want := field.view(ui.Plain), []string{"● Yes / ○ No"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("got %q, want %q", got, want)
+	if got, _ := field.view(ui.Plain); got != "Yes / No" {
+		t.Errorf("got %q", got)
 	}
 
-	field.update(tea.KeyMsg{Type: tea.KeyRight})
+	if got := activeLine(ui.Plain, "Regenerate on dev and build?", "Yes / No"); got != "  ? Regenerate on dev and build? › Yes / No" {
+		t.Errorf("got %q", got)
+	}
 
-	if got, want := field.view(ui.Plain), []string{"○ Yes / ● No"}; !reflect.DeepEqual(got, want) {
+	field.update(key{kind: keyRight})
+
+	if field.answer() != "No" {
+		t.Errorf("answer = %q", field.answer())
+	}
+
+	field.update(key{kind: keyRune, char: 'y'})
+
+	if field.answer() != "Yes" {
+		t.Errorf("answer after y = %q", field.answer())
+	}
+}
+
+func TestListFocusesOneOptionAndShowsItsNote(t *testing.T) {
+	field := &choice{options: []Option{{Value: "a", Label: "A"}, {Value: "b", Label: "B", Note: "careful here"}}}
+	want := []string{"    › A", "      B"}
+
+	if inline, got := field.view(ui.Plain); inline != "" || !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q %q, want %q", inline, got, want)
+	}
+
+	field.update(key{kind: keyDown})
+
+	want = []string{"      A", "    › B", "      careful here"}
+	if _, got := field.view(ui.Plain); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
 
-func TestListShowsTheNoteUnderItsOption(t *testing.T) {
-	field := &choice{options: []Option{{Value: "a", Label: "A"}, {Value: "b", Label: "B", Note: "careful here"}}}
-	want := []string{"● A", "○ B", "  careful here"}
-
-	if got := field.view(ui.Plain); !reflect.DeepEqual(got, want) {
+func TestAnsweredLinePlain(t *testing.T) {
+	if got, want := answeredLine(ui.Plain, "Where are your routes?", "app", 60), "  ✓ Where are your routes? app\n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
+	}
+
+	if got := answeredLine(ui.Plain, "q", "abcdefghijklmnop", 12); got != "  ✓ q abcde…\n" {
+		t.Errorf("got %q", got)
 	}
 }
 
 func TestEnterSubmitsAndArrowsWrap(t *testing.T) {
 	field := &choice{options: []Option{{Value: "a", Label: "A"}, {Value: "b", Label: "B"}}}
 
-	field.update(tea.KeyMsg{Type: tea.KeyUp})
+	field.update(key{kind: keyUp})
 
 	if field.current != 1 || field.answer() != "B" {
 		t.Errorf("current = %d", field.current)
 	}
 
-	if !field.update(tea.KeyMsg{Type: tea.KeyEnter}) {
+	if !field.update(key{kind: keyEnter}) {
 		t.Error("enter did not submit")
 	}
 }

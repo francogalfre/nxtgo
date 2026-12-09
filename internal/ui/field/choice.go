@@ -4,10 +4,8 @@ import (
 	"io"
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
-
 	"github.com/francogalfre/nxtgo/internal/ui"
-	"github.com/francogalfre/nxtgo/internal/ui/clack"
+	"github.com/francogalfre/nxtgo/internal/ui/wrap"
 )
 
 // Option is one choice; Note is a dim line under it.
@@ -58,68 +56,82 @@ func pick(out io.Writer, theme ui.Theme, question string, options []Option, sele
 	return options[field.current].Value, nil
 }
 
-func (c *choice) update(message tea.Msg) bool {
-	key, ok := message.(tea.KeyMsg)
-	if !ok {
-		return false
-	}
-
-	switch key.String() {
-	case "enter":
+func (c *choice) update(pressed key) bool {
+	switch pressed.kind {
+	case keyEnter:
 		return true
-	case "up", "left", "k", "h":
+	case keyUp, keyLeft:
 		c.current = (c.current + len(c.options) - 1) % len(c.options)
-	case "down", "right", "j", "l", "tab":
+	case keyDown, keyRight, keyTab:
 		c.current = (c.current + 1) % len(c.options)
+	case keyRune:
+		c.press(pressed.char)
 	}
 
 	return false
 }
 
-func (c *choice) view(theme ui.Theme) []string {
+// press moves with vim keys and answers yes or no with y and n.
+func (c *choice) press(char rune) {
+	switch char {
+	case 'k', 'h':
+		c.update(key{kind: keyUp})
+	case 'j', 'l':
+		c.update(key{kind: keyDown})
+	case 'y', 'Y':
+		c.jump("yes")
+	case 'n', 'N':
+		c.jump("no")
+	}
+}
+
+func (c *choice) view(theme ui.Theme) (string, []string) {
 	if c.inline {
-		return []string{c.inlineLine(theme)}
+		return c.inlineOptions(theme), nil
 	}
 
 	var lines []string
 
 	for index, option := range c.options {
-		lines = append(lines, c.marker(theme, index)+" "+c.label(theme, index))
+		if index != c.current {
+			lines = append(lines, optionIndent+"  "+option.Label)
 
-		for _, note := range clack.Wrap(option.Note, 56) {
+			continue
+		}
+
+		lines = append(lines, optionIndent+theme.Accent("›")+" "+theme.Accent(option.Label))
+
+		for _, note := range wrap.Lines(option.Note, 50) {
 			if note != "" {
-				lines = append(lines, "  "+theme.Muted(note))
+				lines = append(lines, optionIndent+"  "+theme.Muted(note))
 			}
 		}
 	}
 
-	return lines
+	return "", lines
 }
 
-func (c *choice) inlineLine(theme ui.Theme) string {
+func (c *choice) inlineOptions(theme ui.Theme) string {
 	var parts []string
 
-	for index := range c.options {
-		parts = append(parts, c.marker(theme, index)+" "+c.label(theme, index))
+	for index, option := range c.options {
+		if index == c.current {
+			parts = append(parts, theme.Selected(option.Label))
+		} else {
+			parts = append(parts, theme.Muted(option.Label))
+		}
 	}
 
 	return strings.Join(parts, theme.Muted(" / "))
 }
 
-func (c *choice) marker(theme ui.Theme, index int) string {
-	if index == c.current {
-		return theme.Accent("●")
+// jump focuses the option with value; it only matters for yes and no.
+func (c *choice) jump(value string) {
+	for index, option := range c.options {
+		if option.Value == value {
+			c.current = index
+		}
 	}
-
-	return theme.Muted("○")
-}
-
-func (c *choice) label(theme ui.Theme, index int) string {
-	if index == c.current {
-		return theme.Accent(c.options[index].Label)
-	}
-
-	return theme.Muted(c.options[index].Label)
 }
 
 func (c *choice) answer() string { return c.options[c.current].Label }

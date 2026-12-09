@@ -3,12 +3,10 @@ package ask
 
 import (
 	"errors"
-	"fmt"
 	"io"
 
 	"github.com/francogalfre/nxtgo/internal/config"
 	"github.com/francogalfre/nxtgo/internal/ui"
-	"github.com/francogalfre/nxtgo/internal/ui/clack"
 	"github.com/francogalfre/nxtgo/internal/ui/field"
 	"github.com/francogalfre/nxtgo/internal/wizard"
 )
@@ -20,18 +18,15 @@ type session struct {
 	err   error
 }
 
-// Run asks the five questions, each starting at the value in suggested.
+// Run asks the four questions, each starting at the value in suggested.
 func Run(out io.Writer, theme ui.Theme, suggested config.Config) (config.Config, error) {
 	answers := suggested
 	asking := &session{out: out, theme: theme}
 
-	fmt.Fprint(out, clack.Intro(theme, "Set up nxtgo"))
-
 	answers.In = asking.text("Where are your routes?", answers.In)
 	answers.Out = asking.text("Where should the types go?", answers.Out)
-	answers.Zod = asking.confirm("Generate Zod schemas?", answers.Zod)
 	answers.Scope = asking.scope(answers.Scope)
-	answers.Scripts = asking.confirm("Regenerate automatically on dev and build?", answers.Scripts)
+	answers.Scripts = asking.confirm("Regenerate on dev and build?", answers.Scripts)
 
 	if asking.err != nil {
 		return config.Config{}, asking.err
@@ -74,7 +69,7 @@ func (s *session) scope(value string) string {
 
 	options := []field.Option{
 		{Value: config.ScopeRoutes, Label: "Those used by the routes"},
-		{Value: config.ScopeAll, Label: "All exported structs in the module", Note: wizard.AllScopeWarning},
+		{Value: config.ScopeAll, Label: "Every exported struct in the module", Note: wizard.AllScopeWarning},
 	}
 
 	answer, err := field.Choose(s.out, s.theme, "Which structs to include?", options, value)

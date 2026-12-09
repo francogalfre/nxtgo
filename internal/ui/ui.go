@@ -9,12 +9,12 @@ import (
 	"github.com/charmbracelet/x/term"
 )
 
+// Fixed colors, not adaptive ones: an adaptive color asks the terminal for its background and can block for seconds.
 var (
-	// AccentColor and MutedColor are shared with the prompt theme.
-	AccentColor  = lipgloss.AdaptiveColor{Light: "#007D9C", Dark: "#00ADD8"}
-	MutedColor   = lipgloss.AdaptiveColor{Light: "#6B7280", Dark: "#9CA3AF"}
-	warningColor = lipgloss.AdaptiveColor{Light: "#B45309", Dark: "#FBBF24"}
-	successColor = lipgloss.AdaptiveColor{Light: "#15803D", Dark: "#4ADE80"}
+	accentColor  = lipgloss.Color("#10B981")
+	mutedColor   = lipgloss.Color("#8A8A8A")
+	warningColor = lipgloss.Color("#F59E0B")
+	errorColor   = lipgloss.Color("#EF4444")
 )
 
 // Theme paints text, or returns it unchanged when color is off.
@@ -47,11 +47,6 @@ func (theme Theme) Animated() bool {
 	return theme.color && os.Getenv("CI") == ""
 }
 
-// Hex paints text with one exact color, for the logo gradient.
-func (theme Theme) Hex(text, hex string) string {
-	return theme.paint(text, lipgloss.NewStyle().Foreground(lipgloss.Color(hex)))
-}
-
 // Width is the terminal width of the stream, or 80 when it is unknown.
 func Width(stream any) int {
 	const fallback = 80
@@ -69,20 +64,36 @@ func Width(stream any) int {
 	return columns
 }
 
+// Accent marks what is active or done; it is the only brand color.
 func (theme Theme) Accent(text string) string {
-	return theme.paint(text, lipgloss.NewStyle().Foreground(AccentColor).Bold(true))
+	return theme.paint(text, lipgloss.NewStyle().Foreground(accentColor))
 }
 
+// Muted is for labels, hints and finished questions.
 func (theme Theme) Muted(text string) string {
-	return theme.paint(text, lipgloss.NewStyle().Foreground(MutedColor))
+	return theme.paint(text, lipgloss.NewStyle().Foreground(mutedColor))
 }
 
 func (theme Theme) Warning(text string) string {
 	return theme.paint(text, lipgloss.NewStyle().Foreground(warningColor))
 }
 
-func (theme Theme) Success(text string) string {
-	return theme.paint(text, lipgloss.NewStyle().Foreground(successColor))
+func (theme Theme) Error(text string) string {
+	return theme.paint(text, lipgloss.NewStyle().Foreground(errorColor))
+}
+
+func (theme Theme) Bold(text string) string {
+	return theme.paint(text, lipgloss.NewStyle().Bold(true))
+}
+
+// Selected is the focused choice: accent and underlined.
+func (theme Theme) Selected(text string) string {
+	return theme.paint(text, lipgloss.NewStyle().Foreground(accentColor).Underline(true))
+}
+
+// Cursor marks the character under the text cursor.
+func (theme Theme) Cursor(text string) string {
+	return theme.paint(text, lipgloss.NewStyle().Reverse(true))
 }
 
 func (theme Theme) paint(text string, style lipgloss.Style) string {

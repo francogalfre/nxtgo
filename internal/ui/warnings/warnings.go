@@ -5,9 +5,10 @@ import (
 	"strings"
 
 	"github.com/francogalfre/nxtgo/internal/ui"
+	"github.com/francogalfre/nxtgo/internal/ui/wrap"
 )
 
-// Item is one warning; Method and Hint may be empty.
+// Item is one warning; File, Method and Hint may be empty.
 type Item struct {
 	File    string
 	Method  string
@@ -15,37 +16,48 @@ type Item struct {
 	Hint    string
 }
 
-func Render(theme ui.Theme, items []Item) string {
+const (
+	textIndent = "    "
+	maxWidth   = 60
+)
+
+// Render prints each warning as a yellow mark and its text, with the hint dim underneath.
+func Render(theme ui.Theme, items []Item, width int) string {
 	var out strings.Builder
 
+	lineWidth := min(width, maxWidth) - len(textIndent)
+
 	for _, item := range items {
-		location := item.File
-		if item.Method != "" {
-			location += " " + item.Method
+		for position, line := range wrap.Lines(location(item)+item.Message, lineWidth) {
+			out.WriteString(prefix(theme, position) + line + "\n")
 		}
 
-		out.WriteString("  " + marker(theme) + "  " + location + ": " + item.Message + "\n")
-
-		if item.Hint != "" {
-			out.WriteString(hintIndent(theme) + theme.Muted(item.Hint) + "\n")
+		for _, line := range wrap.Lines(item.Hint, lineWidth) {
+			if line != "" {
+				out.WriteString(textIndent + theme.Muted(line) + "\n")
+			}
 		}
 	}
 
 	return out.String()
 }
 
-func marker(theme ui.Theme) string {
-	if theme.Color() {
-		return theme.Warning("▲")
+func prefix(theme ui.Theme, position int) string {
+	if position == 0 {
+		return "  " + theme.Warning("!") + " "
 	}
 
-	return "warn"
+	return textIndent
 }
 
-func hintIndent(theme ui.Theme) string {
-	if theme.Color() {
-		return "     "
+func location(item Item) string {
+	if item.File == "" {
+		return ""
 	}
 
-	return "        "
+	if item.Method == "" {
+		return item.File + ": "
+	}
+
+	return item.File + " " + item.Method + ": "
 }

@@ -44,7 +44,7 @@ func TestDevNullIsNotATerminal(t *testing.T) {
 func TestForWriterIsPlainWithDumbTerminal(t *testing.T) {
 	t.Setenv("TERM", "dumb")
 
-	if got := ForWriter(os.Stdout).Success("ok"); got != "ok" {
-		t.Errorf("Success = %q, want plain text", got)
+	if got := ForWriter(os.Stdout).Error("ok"); got != "ok" {
+		t.Errorf("Error = %q, want plain text", got)
 	}
 }

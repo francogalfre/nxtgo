@@ -1,4 +1,4 @@
-// Package summary renders the line printed at the end of a run.
+// Package summary renders the box printed at the end of a run.
 package summary
 
 import (
@@ -6,21 +6,24 @@ import (
 	"time"
 
 	"github.com/francogalfre/nxtgo/internal/ui"
+	"github.com/francogalfre/nxtgo/internal/ui/box"
 )
 
 // Counts is what a run produced.
 type Counts struct {
 	Routes  int
 	Types   int
+	Output  string
 	Elapsed time.Duration
 }
 
-func Render(theme ui.Theme, counts Counts) string {
-	line := fmt.Sprintf("%d routes, %d types generated in %.1fs", counts.Routes, counts.Types, counts.Elapsed.Seconds())
-
-	if theme.Color() {
-		return theme.Success("✔") + " " + line + "\n"
+func Render(theme ui.Theme, counts Counts, width int) string {
+	rows := []box.Row{
+		{Label: "Routes", Value: fmt.Sprint(counts.Routes)},
+		{Label: "Types", Value: fmt.Sprint(counts.Types)},
+		{Label: "Output", Value: counts.Output},
+		{Label: "Time", Value: fmt.Sprintf("%.1fs", counts.Elapsed.Seconds())},
 	}
 
-	return "nxtgo  " + line + "\n"
+	return box.Render(theme, rows, width)
 }

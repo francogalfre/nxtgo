@@ -8,8 +8,8 @@ import (
 )
 
 func TestRenderPlain(t *testing.T) {
-	got := Render(ui.Plain, Counts{Routes: 12, Types: 31, Elapsed: 400 * time.Millisecond})
-	want := "nxtgo  12 routes, 31 types generated in 0.4s\n"
+	got := Render(ui.Plain, Counts{Routes: 3, Types: 13, Output: "types/go", Elapsed: 400 * time.Millisecond}, 80)
+	want := "  Routes  3\n  Types   13\n  Output  types/go\n  Time    0.4s\n"
 
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)

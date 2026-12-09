@@ -1,79 +1,114 @@
-// Package field runs one prompt at a time and shows it in the clack layout.
+// Package field runs one prompt at a time on the raw terminal: a question line that becomes a check line once answered.
 package field
 
 import (
+	"bufio"
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/term"
 
 	"github.com/francogalfre/nxtgo/internal/ui"
-	"github.com/francogalfre/nxtgo/internal/ui/clack"
+)
+
+const (
+	maxWidth   = 60
+	hideCursor = "\x1b[?25l"
+	showCursor = "\x1b[?25h"
+	eraseBelow = "\x1b[J"
 )
 
 // ErrAborted means the user left the prompt with ctrl+c.
 var ErrAborted = errors.New("prompt aborted")
 
 type input interface {
-	update(message tea.Msg) (submitted bool)
-	view(theme ui.Theme) []string
+	update(pressed key) (submitted bool)
+	// view returns what follows the question on its line, and any extra lines below it.
+	view(theme ui.Theme) (inline string, below []string)
 	answer() string
 }
 
-type model struct {
+type prompt struct {
+	out      io.Writer
 	theme    ui.Theme
 	question string
-	input    input
-	done     bool
-	aborted  bool
+	field    input
+	drawn    int
 }
 
-func (m model) Init() tea.Cmd { return nil }
-
-func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
-	if key, ok := message.(tea.KeyMsg); ok && key.Type == tea.KeyCtrlC {
-		m.aborted = true
-
-		return m, tea.Quit
-	}
-
-	if m.input.update(message) {
-		m.done = true
-
-		return m, tea.Quit
-	}
-
-	return m, nil
-}
-
-func (m model) View() string {
-	if m.done || m.aborted {
-		return ""
-	}
-
-	view := clack.Heading(m.theme, m.question)
-	for _, line := range m.input.view(m.theme) {
-		view += clack.Line(m.theme, line)
-	}
-
-	return view + clack.Close(m.theme)
-}
-
-// run shows one prompt, then replaces it with the collapsed answer.
+// run shows one prompt, then replaces it with the answered line.
 func run(out io.Writer, theme ui.Theme, question string, field input) (string, error) {
-	final, err := tea.NewProgram(model{theme: theme, question: question, input: field}, tea.WithOutput(out)).Run()
-	if err != nil {
-		return "", fmt.Errorf("show the question %q: %w", question, err)
+	shown := &prompt{out: out, theme: theme, question: question, field: field}
+
+	if err := shown.interact(); err != nil {
+		return "", err
 	}
 
-	finished := final.(model)
-	if finished.aborted {
-		return "", ErrAborted
-	}
-
-	answer := finished.input.answer()
-	fmt.Fprint(out, clack.Answered(theme, question, answer, min(ui.Width(out), 60)))
+	answer := field.answer()
+	fmt.Fprint(out, answeredLine(theme, question, answer, min(ui.Width(out), maxWidth)))
 
 	return answer, nil
+}
+
+func (p *prompt) interact() error {
+	descriptor := os.Stdin.Fd()
+
+	state, err := term.MakeRaw(descriptor)
+	if err != nil {
+		return fmt.Errorf("prepare the terminal for the question %q: %w", p.question, err)
+	}
+
+	defer func() { _ = term.Restore(descriptor, state) }() // nothing useful to do if the terminal cannot be restored
+
+	fmt.Fprint(p.out, hideCursor)
+
+	defer fmt.Fprint(p.out, showCursor)
+
+	reader := bufio.NewReader(os.Stdin)
+
+	for {
+		p.draw()
+
+		pressed := readKey(reader)
+		if pressed.kind == keyAbort {
+			p.erase()
+
+			return ErrAborted
+		}
+
+		if p.field.update(pressed) {
+			p.erase()
+
+			return nil
+		}
+	}
+}
+
+func (p *prompt) draw() {
+	p.erase()
+
+	inline, below := p.field.view(p.theme)
+	lines := append([]string{activeLine(p.theme, p.question, inline)}, below...)
+
+	fmt.Fprint(p.out, strings.Join(lines, "\r\n"))
+
+	p.drawn = len(lines)
+}
+
+// erase clears what draw printed and leaves the cursor where it started.
+func (p *prompt) erase() {
+	if p.drawn == 0 {
+		return
+	}
+
+	if p.drawn > 1 {
+		fmt.Fprintf(p.out, "\x1b[%dA", p.drawn-1)
+	}
+
+	fmt.Fprint(p.out, "\r"+eraseBelow)
+
+	p.drawn = 0
 }
