@@ -3,10 +3,11 @@ package cli
 
 import (
 	"context"
-	"errors"
-	"flag"
 	"fmt"
 	"io"
+	"os"
+
+	"github.com/francogalfre/nxtgo/internal/ui"
 )
 
 const (
@@ -20,36 +21,25 @@ func Run(arguments []string, standardOutput, standardError io.Writer, version st
 		arguments = arguments[1:]
 	}
 
-	flags := flag.NewFlagSet("nxtgo", flag.ContinueOnError)
-	flags.SetOutput(standardError)
-
-	showVersion := flags.Bool("version", false, "print the version and exit")
-	inputDirectory := flags.String("in", ".", "project root that holds the app folder")
-	outputDirectory := flags.String("out", "types/go", "folder the TypeScript files are written to")
-
-	if err := flags.Parse(arguments); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return exitSuccess
-		}
-
-		return exitUsage
+	parsed, exitCode, done := parseFlags(arguments, standardError)
+	if done {
+		return exitCode
 	}
 
-	if flags.NArg() > 0 {
-		fmt.Fprintf(standardError, "nxtgo: unexpected argument %q\n", flags.Arg(0))
-
-		return exitUsage
-	}
-
-	if *showVersion {
-		if _, err := fmt.Fprintf(standardOutput, "nxtgo %s\n", version); err != nil {
-			return exitFailure
-		}
+	if parsed.showVersion {
+		fmt.Fprintf(standardOutput, "nxtgo %s\n", version)
 
 		return exitSuccess
 	}
 
-	if err := generate(context.Background(), *inputDirectory, *outputDirectory, standardOutput); err != nil {
+	environment := environment{
+		standardOutput: standardOutput,
+		theme:          ui.ForWriter(standardOutput),
+		interactive:    !parsed.yes && ui.IsTerminal(os.Stdin) && ui.IsTerminal(standardOutput),
+		version:        version,
+	}
+
+	if err := execute(context.Background(), parsed.overrides, environment); err != nil {
 		fmt.Fprintf(standardError, "nxtgo: %v\n", err)
 
 		return exitFailure

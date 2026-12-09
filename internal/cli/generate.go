@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
+	"os"
 	"time"
 
 	"github.com/francogalfre/nxtgo/internal/analyze/routes"
+	"github.com/francogalfre/nxtgo/internal/config"
 	discoverroutes "github.com/francogalfre/nxtgo/internal/discover/routes"
 	"github.com/francogalfre/nxtgo/internal/gen/files"
 	"github.com/francogalfre/nxtgo/internal/load"
@@ -15,11 +16,11 @@ import (
 	"github.com/francogalfre/nxtgo/internal/writer"
 )
 
-func generate(ctx context.Context, inputDirectory, outputDirectory string, standardOutput io.Writer) error {
+func generate(ctx context.Context, settings config.Config, env environment) error {
 	started := time.Now()
+	appDirectory := settings.In
 
-	appDirectory, err := discoverroutes.AppDirectory(inputDirectory)
-	if err != nil {
+	if err := requireDirectory(appDirectory); err != nil {
 		return err
 	}
 
@@ -39,15 +40,15 @@ func generate(ctx context.Context, inputDirectory, outputDirectory string, stand
 
 	root := loaded.ModuleRoot
 	if root == "" {
-		root = inputDirectory
+		root = projectRoot
 	}
 
 	result := files.Generate(loaded.FileSet, root, routes.Analyze(loaded))
-	if _, err := writer.Write(outputDirectory, result.Files); err != nil {
+	if _, err := writer.Write(settings.Out, result.Files); err != nil {
 		return err
 	}
 
-	_, err = fmt.Fprint(standardOutput, report(result, discoverWarnings, time.Since(started)))
+	_, err = fmt.Fprint(env.standardOutput, report(env.theme, result, discoverWarnings, time.Since(started)))
 
 	return err
 }
@@ -67,4 +68,13 @@ func loadProblems(loaded *load.Program) error {
 	}
 
 	return fmt.Errorf("cannot load the Go code, fix these errors and run nxtgo again:\n%w", errors.Join(problems...))
+}
+
+func requireDirectory(path string) error {
+	info, err := os.Stat(path)
+	if err != nil || !info.IsDir() {
+		return fmt.Errorf("no routes folder at %s: set it with --in, for example --in src/app", path)
+	}
+
+	return nil
 }

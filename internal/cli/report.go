@@ -1,26 +1,27 @@
 package cli
 
 import (
-	"fmt"
-	"strings"
 	"time"
 
 	"github.com/francogalfre/nxtgo/internal/discover"
 	"github.com/francogalfre/nxtgo/internal/gen"
+	"github.com/francogalfre/nxtgo/internal/ui"
+	"github.com/francogalfre/nxtgo/internal/ui/summary"
+	"github.com/francogalfre/nxtgo/internal/ui/warnings"
 )
 
-func report(result gen.Result, discovered []discover.Warning, elapsed time.Duration) string {
-	var out strings.Builder
-
-	fmt.Fprintf(&out, "nxtgo  %d routes, %d types generated in %.1fs\n", result.Routes, result.Types, elapsed.Seconds())
+func report(theme ui.Theme, result gen.Result, discovered []discover.Warning, elapsed time.Duration) string {
+	var items []warnings.Item
 
 	for _, warning := range discovered {
-		fmt.Fprintf(&out, "  warn  %s: %s\n", warning.Directory, warning.Message)
+		items = append(items, warnings.Item{File: warning.Directory, Message: warning.Message})
 	}
 
 	for _, warning := range result.Warnings {
-		fmt.Fprintf(&out, "  warn  %s %s: %s\n        %s\n", warning.File, warning.Method, warning.Message, warning.Hint)
+		items = append(items, warnings.Item{File: warning.File, Method: warning.Method, Message: warning.Message, Hint: warning.Hint})
 	}
 
-	return out.String()
+	counts := summary.Counts{Routes: result.Routes, Types: result.Types, Elapsed: elapsed}
+
+	return summary.Render(theme, counts) + warnings.Render(theme, items)
 }
