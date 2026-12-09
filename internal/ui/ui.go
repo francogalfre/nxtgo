@@ -37,6 +37,38 @@ func IsTerminal(stream any) bool {
 	return ok && term.IsTerminal(file.Fd())
 }
 
+// Color reports whether the theme adds escape codes.
+func (theme Theme) Color() bool {
+	return theme.color
+}
+
+// Animated reports whether moving output is welcome: colors on and not in CI.
+func (theme Theme) Animated() bool {
+	return theme.color && os.Getenv("CI") == ""
+}
+
+// Hex paints text with one exact color, for the logo gradient.
+func (theme Theme) Hex(text, hex string) string {
+	return theme.paint(text, lipgloss.NewStyle().Foreground(lipgloss.Color(hex)))
+}
+
+// Width is the terminal width of the stream, or 80 when it is unknown.
+func Width(stream any) int {
+	const fallback = 80
+
+	file, ok := stream.(*os.File)
+	if !ok {
+		return fallback
+	}
+
+	columns, _, err := term.GetSize(file.Fd())
+	if err != nil || columns <= 0 {
+		return fallback
+	}
+
+	return columns
+}
+
 func (theme Theme) Accent(text string) string {
 	return theme.paint(text, lipgloss.NewStyle().Foreground(AccentColor).Bold(true))
 }
