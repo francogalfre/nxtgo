@@ -170,6 +170,7 @@ Read from the `validate` tag of go-playground/validator, only on struct fields. 
 
 - Deterministic output: same input code, same output bytes, with stable ordering and our own formatting (no dependency on Prettier).
 - Do not rewrite files that did not change. `--check` writes nothing and returns a non-zero exit code if there are differences.
-- `--watch` with fsnotify and a short debounce.
+- `--watch` with fsnotify and a 150 ms debounce. It watches the routes folder, the module packages the routes import, `go.mod` and `package.json`, and keeps running after a Go type error.
+- Generated files (first line is the nxtgo header) that the run no longer produces are deleted, with the empty folders they leave; `--check` reports them as `stale`.
 - Performance target to measure in M2: under 1 second for about 30 routes.
 - Platforms: Linux, macOS, and Windows.
