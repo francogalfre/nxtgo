@@ -2,6 +2,7 @@ package packagejson
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -37,9 +38,17 @@ func (e *editor) ensureScriptsObject() error {
 		return err
 	}
 
-	_, ok, err := e.find(top, "scripts")
-	if err != nil || ok {
+	existing, ok, err := e.find(top, "scripts")
+	if err != nil {
 		return err
+	}
+
+	if ok {
+		if e.document[existing.value.start] != '{' {
+			return errors.New(`"scripts" in package.json is not an object: fix it, or answer no to the automatic regeneration question`)
+		}
+
+		return nil
 	}
 
 	return e.set(top, 0, "scripts", map[string]string{})

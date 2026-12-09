@@ -126,3 +126,80 @@ func TestMissingPackageJSONIsAnActionableError(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestWriteRejectsBrokenDocumentsAndLeavesThemUntouched(t *testing.T) {
+	for name, content := range map[string]string{
+		"malformed":       "{\"name\": ",
+		"array":           "[{}]",
+		"scripts as list": "{\"scripts\": []}",
+	} {
+		t.Run(name, func(t *testing.T) {
+			directory := writeManifest(t, content)
+
+			if _, err := Write(directory, config.Defaults()); err == nil {
+				t.Fatal("want an error")
+			}
+
+			if got := readBack(t, directory); got != content {
+				t.Errorf("file changed: %s", got)
+			}
+		})
+	}
+}
+
+func TestReadRejectsUnexpectedTypes(t *testing.T) {
+	for _, content := range []string{`{"nxtgo": "yes"}`, `{"nxtgo": {"in": 3}}`, `{"nxtgo": {"scope": "most"}}`} {
+		if _, _, err := Read(writeManifest(t, content)); err == nil {
+			t.Errorf("Read(%s) gave no error", content)
+		}
+	}
+
+	if _, found, err := Read(writeManifest(t, `{"nxtgo": null}`)); found || err != nil {
+		t.Errorf("null key: found = %v, err = %v", found, err)
+	}
+}
+
+func TestWriteHandlesEscapedKeysBOMEmptyScriptsAndCRLF(t *testing.T) {
+	original := "\xef\xbb\xbf{\r\n  \"na\\\"me{\": \"a}\",\r\n  \"scripts\": {}\r\n}\r\n"
+	directory := writeManifest(t, original)
+
+	if _, err := Write(directory, config.Defaults()); err != nil {
+		t.Fatal(err)
+	}
+
+	got := readBack(t, directory)
+	if !strings.HasPrefix(got, "\xef\xbb\xbf{\r\n  \"na\\\"me{\": \"a}\"") || !strings.Contains(got, "\"predev\": \"nxtgo --yes\"") {
+		t.Errorf("unexpected document:\n%q", got)
+	}
+
+	if strings.Contains(strings.ReplaceAll(got, "\r\n", ""), "\n") {
+		t.Errorf("mixed newlines:\n%q", got)
+	}
+
+	if _, found, err := Read(directory); !found || err != nil {
+		t.Errorf("Read after write: %v %v", found, err)
+	}
+}
+
+func TestWriteKeepsPermissionsAndLeavesNoTemporaryFile(t *testing.T) {
+	directory := writeManifest(t, "{}")
+	path := filepath.Join(directory, fileName)
+
+	if err := os.Chmod(path, 0o640); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := Write(directory, config.Defaults()); err != nil {
+		t.Fatal(err)
+	}
+
+	info, err := os.Stat(path)
+	if err != nil || info.Mode().Perm() != 0o640 {
+		t.Errorf("mode = %v, err = %v", info.Mode(), err)
+	}
+
+	entries, _ := os.ReadDir(directory)
+	if len(entries) != 1 {
+		t.Errorf("leftover files: %v", entries)
+	}
+}

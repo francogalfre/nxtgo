@@ -2,6 +2,7 @@
 package packagejson
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +13,8 @@ import (
 )
 
 const fileName = "package.json"
+
+var byteOrderMark = []byte("\xef\xbb\xbf")
 
 type manifest struct {
 	Nxtgo           json.RawMessage   `json:"nxtgo"`
@@ -27,7 +30,7 @@ func Read(directory string) (config.Config, bool, error) {
 	}
 
 	saved := config.Defaults()
-	if len(parsed.Nxtgo) == 0 {
+	if len(parsed.Nxtgo) == 0 || string(parsed.Nxtgo) == "null" {
 		return saved, false, nil
 	}
 
@@ -64,6 +67,10 @@ func Write(directory string, saved config.Config) ([]string, error) {
 		return nil, missingFileError(directory, err)
 	}
 
+	if err := validate(document); err != nil {
+		return nil, err
+	}
+
 	edited := &editor{document: document, unit: detectUnit(document), newline: detectNewline(document)}
 
 	top, err := edited.topObject()
@@ -82,8 +89,12 @@ func Write(directory string, saved config.Config) ([]string, error) {
 		}
 	}
 
-	if err := os.WriteFile(path, edited.document, 0o644); err != nil { //nolint:gosec // package.json is a world-readable project file
-		return nil, fmt.Errorf("write %s: %w", path, err)
+	if err := validate(edited.document); err != nil {
+		return nil, fmt.Errorf("refusing to write a broken %s: %w", fileName, err)
+	}
+
+	if err := writeAtomically(path, edited.document); err != nil {
+		return nil, err
 	}
 
 	return notes, nil
@@ -96,7 +107,7 @@ func readManifest(directory string) (manifest, error) {
 	}
 
 	var parsed manifest
-	if err := json.Unmarshal(document, &parsed); err != nil {
+	if err := json.Unmarshal(bytes.TrimPrefix(document, byteOrderMark), &parsed); err != nil {
 		return manifest{}, fmt.Errorf("parse %s in %s: %w", fileName, directory, err)
 	}
 
@@ -109,4 +120,14 @@ func missingFileError(directory string, err error) error {
 	}
 
 	return fmt.Errorf("read %s in %s: %w", fileName, directory, err)
+}
+
+// validate checks the document is a JSON object, so editing never starts from or ends in a broken file.
+func validate(document []byte) error {
+	var object map[string]json.RawMessage
+	if err := json.Unmarshal(bytes.TrimPrefix(document, byteOrderMark), &object); err != nil {
+		return fmt.Errorf("%s is not a valid JSON object: %w", fileName, err)
+	}
+
+	return nil
 }
