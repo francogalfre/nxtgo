@@ -18,13 +18,14 @@ type session struct {
 	err   error
 }
 
-// Run asks the four questions, each starting at the value in suggested.
+// Run asks the five questions, each starting at the value in suggested.
 func Run(out io.Writer, theme ui.Theme, suggested config.Config) (config.Config, error) {
 	answers := suggested
 	asking := &session{out: out, theme: theme}
 
 	answers.In = asking.text("Where are your routes?", answers.In)
 	answers.Out = asking.text("Where should the types go?", answers.Out)
+	answers.Zod = asking.confirm("Generate Zod schemas?", answers.Zod)
 	answers.Scope = asking.scope(answers.Scope)
 	answers.Scripts = asking.confirm("Regenerate on dev and build?", answers.Scripts)
 
