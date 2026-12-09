@@ -28,7 +28,7 @@ export const CreateOrderRequestSchema = z.object({
   priority: z.enum(["low", "normal", "high"]),
   level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   lines: z.array(LineSchema).min(1).max(50),
-  codes: z.array(z.string()).length(3).nullable(),
+  codes: z.array(z.string()).length(3),
   accepted: z.boolean().refine((value) => value),
   discount: z.union([z.literal(0), z.number().min(0).max(100)]).optional(),
   // nxtgo: unsupported validate tag "dive"

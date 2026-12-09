@@ -16,6 +16,8 @@ type Plan struct {
 	Calls []string
 	// Required drops optional and nullable: the value must be present and not null.
 	Required bool
+	// RejectsNil is set when validator fails a nil value for these checks, so null must fail too.
+	RejectsNil bool
 	// Omitempty makes the property optional and accepts the empty value without running the checks.
 	Omitempty bool
 	// Unsupported lists the tags that were left out, as written.
@@ -57,11 +59,22 @@ func Parse(raw string, core jsonsem.Type, version zod.Version) Plan {
 		plan.Required = false
 	}
 
+	plan.RejectsNil = plan.rejectsNil()
+
 	if plan.Required {
 		plan.requireValue()
 	}
 
 	return plan
+}
+
+// rejectsNil follows validator: a nil pointer fails any tag, a nil slice only the tags that reject length zero.
+func (plan *Plan) rejectsNil() bool {
+	if plan.Omitempty || (plan.Base == "" && len(plan.Calls) == 0) {
+		return false
+	}
+
+	return plan.subject != subjectArray || plan.lowerBound
 }
 
 func subjectOf(core jsonsem.Type) subject {

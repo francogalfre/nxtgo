@@ -84,11 +84,19 @@ func caseVersion(name string) zod.Version {
 	return zod.VersionOf(strings.TrimSpace(string(marker)))
 }
 
+func warningLocation(warning gen.Warning) string {
+	if warning.Method == "" {
+		return warning.File + ": "
+	}
+
+	return warning.File + " " + warning.Method + ": "
+}
+
 func warningsText(warnings []gen.Warning) string {
 	var out strings.Builder
 
 	for _, warning := range warnings {
-		out.WriteString(warning.File + " " + warning.Method + ": " + warning.Message + "\n  " + warning.Hint + "\n")
+		out.WriteString(warningLocation(warning) + warning.Message + "\n  " + warning.Hint + "\n")
 	}
 
 	return out.String()

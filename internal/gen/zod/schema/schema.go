@@ -2,6 +2,7 @@
 package schema
 
 import (
+	"go/token"
 	"strings"
 
 	"github.com/francogalfre/nxtgo/internal/gen/zod"
@@ -98,7 +99,7 @@ func literalEnum(members []jsonsem.Type) (string, bool) {
 func (writer *Writer) reference(reference jsonsem.Type, depth int) string {
 	target := writer.Resolve(reference)
 	if target.Opaque {
-		writer.warn("the recursive generic type "+reference.Name+" cannot be a schema", "it is validated as unknown; write its schema by hand")
+		writer.warn(token.NoPos, "the recursive generic type "+reference.Name+" cannot be a schema", "it is validated as unknown; write its schema by hand")
 
 		return "z.unknown()"
 	}
@@ -119,8 +120,8 @@ func (writer *Writer) reference(reference jsonsem.Type, depth int) string {
 	return target.Name + "(" + strings.Join(arguments, ", ") + ")"
 }
 
-func (writer *Writer) warn(message, hint string) {
-	writer.Warnings = append(writer.Warnings, zod.Warning{Message: message, Hint: hint})
+func (writer *Writer) warn(position token.Pos, message, hint string) {
+	writer.Warnings = append(writer.Warnings, zod.Warning{Pos: position, Message: message, Hint: hint})
 }
 
 // SplitNull separates null from the rest of a union.

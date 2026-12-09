@@ -66,7 +66,7 @@ func (set *schemas) add(generator *generator, files map[string][]byte, file sche
 	files[file.path] = file.source
 
 	for _, warning := range file.warnings {
-		generator.warnings = append(generator.warnings, gen.Warning{File: file.path, Message: warning.Message, Hint: warning.Hint})
+		generator.warnings = append(generator.warnings, gen.Warning{File: generator.warningFile(file.path, warning), Message: warning.Message, Hint: warning.Hint})
 	}
 }
 

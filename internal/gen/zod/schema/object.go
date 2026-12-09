@@ -29,6 +29,7 @@ func (writer *Writer) Object(fields []jsonsem.Field, depth int) string {
 		for _, tag := range plan.Unsupported {
 			out.WriteString(inner + "// nxtgo: unsupported validate tag " + zod.Quote(tag) + "\n")
 			writer.warn(
+				field.Pos,
 				"unsupported validate tag "+zod.Quote(tag)+" on field "+field.Name+" of "+writer.Subject,
 				"the schema keeps the type and skips this check; add it by hand if you need it",
 			)
@@ -63,7 +64,7 @@ func (writer *Writer) property(field jsonsem.Field, plan checks.Plan, depth int)
 		expression = emptyOr(core, expression)
 	}
 
-	if nullable && !plan.Required {
+	if nullable && !plan.Required && !plan.RejectsNil {
 		expression += ".nullable()"
 	}
 

@@ -4,6 +4,7 @@ package zod
 import (
 	"bytes"
 	"encoding/json"
+	"go/token"
 	"strings"
 
 	"github.com/francogalfre/nxtgo/internal/jsonsem"
@@ -72,6 +73,8 @@ type Resolver func(reference jsonsem.Type) Reference
 
 // Warning is something the schema could not express exactly.
 type Warning struct {
+	// Pos is the Go field the warning is about, zero when it has none.
+	Pos     token.Pos
 	Message string
 	Hint    string
 }

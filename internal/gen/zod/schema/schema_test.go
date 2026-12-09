@@ -79,3 +79,32 @@ func TestReferenceInsideItsOwnCycleIsLazy(t *testing.T) {
 		t.Errorf("got %s, want %s", got, want)
 	}
 }
+
+func TestObjectDropsNullableWhenValidatorRejectsNil(t *testing.T) {
+	nullableList := jsonsem.Nullable(jsonsem.Type{Kind: jsonsem.KindArray, Items: []jsonsem.Type{text}})
+	fields := []jsonsem.Field{
+		{Name: "needed", Type: nullableList, Validate: "min=1"},
+		{Name: "allowed", Type: nullableList, Validate: "max=5"},
+		{Name: "pointer", Type: jsonsem.Nullable(text), Validate: "min=2"},
+	}
+	want := "z.object({\n" +
+		"  needed: z.array(z.string()).min(1),\n" +
+		"  allowed: z.array(z.string()).max(5).nullable(),\n" +
+		"  pointer: z.string().min(2),\n" +
+		"})"
+
+	writer := &Writer{Version: zod.Version4, Resolve: resolve}
+
+	if got := writer.Object(fields, 0); got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestObjectWarnsAtTheFieldPosition(t *testing.T) {
+	writer := &Writer{Version: zod.Version4, Resolve: resolve, Subject: "Note"}
+	writer.Object([]jsonsem.Field{{Name: "a", Type: text, Validate: "eqfield=b", Pos: 42}}, 0)
+
+	if len(writer.Warnings) != 1 || writer.Warnings[0].Pos != 42 {
+		t.Errorf("warnings = %+v, want one at position 42", writer.Warnings)
+	}
+}

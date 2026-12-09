@@ -156,6 +156,8 @@ Read from the `validate` tag of go-playground/validator, only on struct fields. 
 
 - `required` also drops `.optional()` and `.nullable()`: the value must be present and not null. On a boolean it is `.refine((value) => value)`, as validator wants `true`. On a struct it adds nothing.
 - `required` together with `omitempty` is `omitempty`.
+- Null follows validator, which fails a nil value: a nil pointer fails every tag except `omitempty`, so any check on a nullable non-slice drops `.nullable()`; a nil slice has length zero, so only `required`, `min=n` or `len=n` with `n` at least 1 drop it (`min=0` and `max=n` keep it). A nil map fails only `required`, the one tag supported on it.
+- A warning about a tag points at the Go field (`file.go:line`); the schema file is used only when no position exists.
 - Anything else (`dive`, `eqfield`, `required_if`, `a|b` alternatives, a bad parameter, a tag on a type it cannot check) leaves the base schema, puts `// nxtgo: unsupported validate tag "x"` on the line above the property, and adds a warning. `dive` and every tag after it are unsupported, because they check the elements.
 - A schema is never stricter or looser than the JSON contract plus the supported tags. Known approximations: `email`, `url` and `uuid` use Zod's own formats, not validator's regular expressions; `min` and `max` on strings count UTF-16 units in Zod and runes in Go; `[]byte` is a base64 string, so its length checks count characters.
 

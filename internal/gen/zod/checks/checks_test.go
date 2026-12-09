@@ -81,3 +81,30 @@ func TestParseRequiredAndOmitempty(t *testing.T) {
 		t.Errorf("both plan = %+v", plan)
 	}
 }
+
+func TestParseRejectsNil(t *testing.T) {
+	tests := []struct {
+		name string
+		tag  string
+		core jsonsem.Type
+		want bool
+	}{
+		{"slice min one", "min=1", list, true},
+		{"slice len three", "len=3", list, true},
+		{"slice min zero", "min=0", list, false},
+		{"slice max only", "max=5", list, false},
+		{"slice omitempty", "omitempty,min=1", list, false},
+		{"pointer string check", "min=0", text, true},
+		{"pointer number check", "max=9", number, true},
+		{"pointer omitempty", "omitempty,email", text, false},
+		{"no tag", "", list, false},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := Parse(test.tag, test.core, zod.Version4).RejectsNil; got != test.want {
+				t.Errorf("RejectsNil for %q = %v, want %v", test.tag, got, test.want)
+			}
+		})
+	}
+}
