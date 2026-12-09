@@ -10,10 +10,12 @@ import (
 	"github.com/francogalfre/nxtgo/internal/analyze"
 	analyzeroutes "github.com/francogalfre/nxtgo/internal/analyze/routes"
 	"github.com/francogalfre/nxtgo/internal/config"
+	"github.com/francogalfre/nxtgo/internal/config/packagejson"
 	"github.com/francogalfre/nxtgo/internal/discover"
 	discoverroutes "github.com/francogalfre/nxtgo/internal/discover/routes"
 	"github.com/francogalfre/nxtgo/internal/gen"
 	"github.com/francogalfre/nxtgo/internal/gen/files"
+	"github.com/francogalfre/nxtgo/internal/gen/zod"
 	"github.com/francogalfre/nxtgo/internal/load"
 	"github.com/francogalfre/nxtgo/internal/load/program"
 	"github.com/francogalfre/nxtgo/internal/writer"
@@ -78,13 +80,22 @@ func (run *pipeline) write() (string, error) {
 		extra = files.ModulePackages(run.loaded)
 	}
 
-	run.result = files.Generate(run.loaded.FileSet, root, run.analyzed, extra)
+	run.result = files.Generate(run.loaded.FileSet, root, run.analyzed, extra, schemaVersion(run.settings))
 
 	if _, err := writer.Write(run.settings.Out, run.result.Files); err != nil {
 		return "", err
 	}
 
 	return fmt.Sprintf("Wrote %s to %s", count(len(run.result.Files), "file"), run.settings.Out), nil
+}
+
+// schemaVersion is the Zod version to write schemas for, or 0 when Zod is off.
+func schemaVersion(settings config.Config) zod.Version {
+	if !settings.Zod {
+		return 0
+	}
+
+	return zod.VersionOf(packagejson.DependencyVersion(projectRoot, "zod"))
 }
 
 // loadProblems joins the errors of every route, so one run shows them all.

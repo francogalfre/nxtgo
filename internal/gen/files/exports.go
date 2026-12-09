@@ -21,17 +21,22 @@ func (generator *generator) routeTypes(route analyze.Route) routeTypes {
 	generator.addAnalyzerWarnings(route)
 
 	if len(route.Route.Route.Params) > 0 {
-		types.exports = append(types.exports, paramsExport(route.Route.Route.Params))
+		params := paramsExport(route.Route.Route.Params)
+		types.exports = append(types.exports, params)
+		types.inputs = append(types.inputs, params)
 	}
 
 	methods := append([]analyze.Method{}, route.Methods...)
 	sort.SliceStable(methods, func(left, right int) bool { return methodOrder[methods[left].Name] < methodOrder[methods[right].Name] })
 
 	for _, method := range methods {
-		types.exports = append(types.exports, generator.methodExports(route, method)...)
+		exports, inputs := generator.methodExports(route, method)
+		types.exports = append(types.exports, exports...)
+		types.inputs = append(types.inputs, inputs...)
 	}
 
 	types.declarations = reachable(generator.converter, types.exports)
+	types.inputDeclarations = reachable(generator.converter, types.inputs)
 
 	return types
 }
@@ -52,21 +57,21 @@ func paramsExport(params []discover.Param) ts.Statement {
 	return ts.Statement{Name: "Params", IsInterface: true, Fields: fields}
 }
 
-func (generator *generator) methodExports(route analyze.Route, method analyze.Method) []ts.Statement {
-	var exports []ts.Statement
-
+// methodExports returns every export of a method, and separately the ones a request is validated against.
+func (generator *generator) methodExports(route analyze.Route, method analyze.Method) (exports, inputs []ts.Statement) {
 	if len(method.Query) > 0 {
-		exports = append(exports, queryExport(method))
+		inputs = append(inputs, queryExport(method))
 	}
 
 	if method.Body != nil {
-		exports = append(exports, exportOf(method.Name+"Body", generator.converter.Value(*method.Body)))
+		inputs = append(inputs, exportOf(method.Name+"Body", generator.converter.Value(*method.Body)))
 	}
 
+	exports = append(exports, inputs...)
 	exports = append(exports, generator.responseExports(method)...)
 	generator.addTypeWarnings(route, method.Name)
 
-	return exports
+	return exports, inputs
 }
 
 func queryExport(method analyze.Method) ts.Statement {

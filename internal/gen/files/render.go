@@ -98,14 +98,19 @@ func statementRefs(statements []ts.Statement) []jsonsem.Key {
 }
 
 func (set *sharedSet) imports(from string, table *namer, imported []jsonsem.Declaration) []ts.Import {
+	return set.importsOf(from, table, imported, "", ".ts")
+}
+
+// importsOf lists the imports of declarations from their shared files. A name gets suffix, and a file the extension.
+func (set *sharedSet) importsOf(from string, table *namer, imported []jsonsem.Declaration, suffix, extension string) []ts.Import {
 	sort.Slice(imported, func(left, right int) bool { return keyLess(imported[left].Key(), imported[right].Key()) })
 
 	byPath := map[string][]string{}
 
 	for _, declaration := range imported {
-		target := set.byPackage[declaration.Package].path
-		local := table.claim(declaration)
-		declared := set.declared[declaration.Key()]
+		target := strings.TrimSuffix(set.byPackage[declaration.Package].path, ".ts") + extension
+		local := table.claim(declaration) + suffix
+		declared := set.declared[declaration.Key()] + suffix
 
 		if local != declared {
 			declared += " as " + local

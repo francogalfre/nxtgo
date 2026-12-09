@@ -58,6 +58,20 @@ func HasDependency(directory, name string) bool {
 	return inDependencies || inDevDependencies
 }
 
+// DependencyVersion returns the range of name from dependencies or devDependencies, empty when it is missing.
+func DependencyVersion(directory, name string) string {
+	parsed, err := readManifest(directory)
+	if err != nil {
+		return ""
+	}
+
+	if version, found := parsed.Dependencies[name]; found {
+		return version
+	}
+
+	return parsed.DevDependencies[name]
+}
+
 // Write saves the config, and the scripts when asked, and returns notes about scripts it kept.
 func Write(directory string, saved config.Config) ([]string, error) {
 	path := filepath.Join(directory, fileName)

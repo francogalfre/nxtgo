@@ -13,6 +13,7 @@ import (
 	"github.com/francogalfre/nxtgo/internal/analyze/routes"
 	discover "github.com/francogalfre/nxtgo/internal/discover/routes"
 	"github.com/francogalfre/nxtgo/internal/gen"
+	"github.com/francogalfre/nxtgo/internal/gen/zod"
 	"github.com/francogalfre/nxtgo/internal/load/program"
 )
 
@@ -46,6 +47,12 @@ func corpusCases(t *testing.T) []string {
 func generateCase(t *testing.T, name string) gen.Result {
 	t.Helper()
 
+	return generateCaseWith(t, name, caseVersion(name))
+}
+
+func generateCaseWith(t *testing.T, name string, version zod.Version) gen.Result {
+	t.Helper()
+
 	appDirectory := filepath.Join(corpusRoot(), name, "app")
 
 	found, _, err := discover.Find(appDirectory)
@@ -64,7 +71,17 @@ func generateCase(t *testing.T, name string) gen.Result {
 		extra = ModulePackages(loaded)
 	}
 
-	return Generate(loaded.FileSet, loaded.ModuleRoot, routes.Analyze(loaded), extra)
+	return Generate(loaded.FileSet, loaded.ModuleRoot, routes.Analyze(loaded), extra, version)
+}
+
+// caseVersion reads the zod marker file: absent means no schemas, empty means Zod 4, "3" means Zod 3.
+func caseVersion(name string) zod.Version {
+	marker, err := os.ReadFile(filepath.Join(corpusRoot(), name, "zod"))
+	if err != nil {
+		return 0
+	}
+
+	return zod.VersionOf(strings.TrimSpace(string(marker)))
 }
 
 func warningsText(warnings []gen.Warning) string {
