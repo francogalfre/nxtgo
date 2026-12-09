@@ -1,16 +1,24 @@
 package cli
 
 import (
-	"time"
+	"fmt"
 
 	"github.com/francogalfre/nxtgo/internal/discover"
 	"github.com/francogalfre/nxtgo/internal/gen"
 	"github.com/francogalfre/nxtgo/internal/ui"
-	"github.com/francogalfre/nxtgo/internal/ui/summary"
 	"github.com/francogalfre/nxtgo/internal/ui/warnings"
 )
 
-func report(theme ui.Theme, result gen.Result, discovered []discover.Warning, elapsed time.Duration) string {
+// warningBlock is a blank line and the warnings, or nothing when there are none.
+func warningBlock(env environment, items []warnings.Item) string {
+	if len(items) == 0 {
+		return ""
+	}
+
+	return "\n" + warnings.Render(env.theme, items, ui.Width(env.standardOutput))
+}
+
+func generationWarnings(discovered []discover.Warning, result gen.Result) []warnings.Item {
 	var items []warnings.Item
 
 	for _, warning := range discovered {
@@ -21,7 +29,13 @@ func report(theme ui.Theme, result gen.Result, discovered []discover.Warning, el
 		items = append(items, warnings.Item{File: warning.File, Method: warning.Method, Message: warning.Message, Hint: warning.Hint})
 	}
 
-	counts := summary.Counts{Routes: result.Routes, Types: result.Types, Elapsed: elapsed}
+	return items
+}
 
-	return summary.Render(theme, counts) + warnings.Render(theme, items)
+func count(number int, noun string) string {
+	if number == 1 {
+		return fmt.Sprintf("1 %s", noun)
+	}
+
+	return fmt.Sprintf("%d %ss", number, noun)
 }

@@ -78,8 +78,18 @@ func TestRunYesNeverWritesPackageJSON(t *testing.T) {
 		t.Errorf("types were not generated: %v", err)
 	}
 
-	if !strings.HasPrefix(standardOutput.String(), "nxtgo  ") || strings.Contains(standardOutput.String(), "\x1b") {
-		t.Errorf("unexpected plain output:\n%s", standardOutput.String())
+	output := standardOutput.String()
+	if strings.Contains(output, "\x1b") {
+		t.Errorf("plain output has escape codes:\n%s", output)
+	}
+
+	for _, want := range []string{
+		"  ✓ Found 3 routes in app\n", "  ✓ Type-checked 3 route packages\n", "  ✓ Analyzed 5 handlers\n",
+		"  ✓ Wrote 4 files to types/go\n\n  Routes  3\n  Types   ", "  Output  types/go\n  Time    ",
+	} {
+		if !strings.Contains(output, want) {
+			t.Errorf("output misses %q:\n%s", want, output)
+		}
 	}
 }
 
@@ -97,9 +107,13 @@ func TestSettleSavesWizardAnswersAndScripts(t *testing.T) {
 	answers := config.Config{In: "app", Out: "generated", Scope: config.ScopeRoutes, Scripts: true}
 	env := interactiveEnvironment(func(config.Config) (config.Config, error) { return answers, nil })
 
-	got, err := settle(config.Overrides{}, env)
+	got, epilogue, err := settle(config.Overrides{}, env)
 	if err != nil || got != answers {
 		t.Fatalf("settle = %+v, %v", got, err)
+	}
+
+	if want := "\n  Saved your answers to package.json (key \"nxtgo\").\n"; epilogue != want {
+		t.Errorf("epilogue = %q, want %q", epilogue, want)
 	}
 
 	manifest, err := os.ReadFile("package.json")

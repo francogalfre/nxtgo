@@ -8,10 +8,7 @@ import (
 	"github.com/francogalfre/nxtgo/internal/config"
 	"github.com/francogalfre/nxtgo/internal/config/packagejson"
 	"github.com/francogalfre/nxtgo/internal/ui"
-	"github.com/francogalfre/nxtgo/internal/ui/clack"
-	"github.com/francogalfre/nxtgo/internal/ui/logo"
-	"github.com/francogalfre/nxtgo/internal/ui/warnings"
-	"github.com/francogalfre/nxtgo/internal/wizard"
+	"github.com/francogalfre/nxtgo/internal/ui/mark"
 	"github.com/francogalfre/nxtgo/internal/wizard/defaults"
 )
 
@@ -25,70 +22,59 @@ type environment struct {
 	ask            func(config.Config) (config.Config, error)
 }
 
-// execute settles the config (saved, asked, or defaults kept in memory), then generates.
+// execute settles the config (saved, asked, or defaults kept in memory), generates, then reports what it saved.
 func execute(ctx context.Context, overrides config.Overrides, env environment) error {
-	settings, err := settle(overrides, env)
+	settings, epilogue, err := settle(overrides, env)
 	if err != nil {
 		return err
 	}
 
-	return generate(ctx, settings, env)
-}
-
-func settle(overrides config.Overrides, env environment) (config.Config, error) {
-	saved, found, err := packagejson.Read(projectRoot)
-	if err != nil {
-		return config.Config{}, err
-	}
-
-	if found {
-		return config.Merge(saved, overrides), nil
-	}
-
-	suggested := config.Merge(defaults.Detect(projectRoot), overrides)
-	if !env.interactive {
-		return suggested, nil
-	}
-
-	showLogo(env)
-
-	answers, err := env.ask(suggested)
-	if err != nil {
-		return config.Config{}, err
-	}
-
-	return answers, save(answers, env)
-}
-
-func save(settings config.Config, env environment) error {
-	notes, err := packagejson.Write(projectRoot, settings)
-	if err != nil {
+	if err := generate(ctx, settings, env); err != nil {
 		return err
 	}
 
-	fmt.Fprint(env.standardOutput, clack.Outro(env.theme, "Saved to package.json"))
-
-	var items []warnings.Item
-	for _, note := range notes {
-		items = append(items, warnings.Item{File: "package.json", Message: note})
-	}
-
-	if settings.Scope == config.ScopeAll {
-		items = append(items, warnings.Item{File: "package.json", Message: wizard.AllScopeWarning})
-	}
-
-	_, err = fmt.Fprint(env.standardOutput, warnings.Render(env.theme, items))
+	_, err = fmt.Fprint(env.standardOutput, epilogue)
 
 	return err
 }
 
-func showLogo(env environment) {
-	width := ui.Width(env.standardOutput)
-	if env.theme.Animated() {
-		logo.Animate(env.standardOutput, env.theme, env.version, width)
-
-		return
+// settle returns the config and the text to print once generation is done.
+func settle(overrides config.Overrides, env environment) (config.Config, string, error) {
+	saved, found, err := packagejson.Read(projectRoot)
+	if err != nil {
+		return config.Config{}, "", err
 	}
 
-	fmt.Fprint(env.standardOutput, logo.Render(env.theme, env.version, width))
+	if found {
+		return config.Merge(saved, overrides), "", nil
+	}
+
+	suggested := config.Merge(defaults.Detect(projectRoot), overrides)
+	if !env.interactive {
+		return suggested, "", nil
+	}
+
+	showHeader(env)
+
+	answers, err := env.ask(suggested)
+	if err != nil {
+		return config.Config{}, "", err
+	}
+
+	fmt.Fprintln(env.standardOutput)
+
+	epilogue, err := save(answers, env)
+
+	return answers, epilogue, err
+}
+
+func showHeader(env environment) {
+	width := ui.Width(env.standardOutput)
+	if env.theme.Animated() {
+		mark.Animate(env.standardOutput, env.theme, env.version, width)
+	} else {
+		fmt.Fprint(env.standardOutput, mark.Render(env.theme, env.version, width))
+	}
+
+	fmt.Fprintln(env.standardOutput)
 }
