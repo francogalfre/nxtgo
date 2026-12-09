@@ -12,7 +12,8 @@ import (
 // Fixed colors, not adaptive ones: an adaptive color asks the terminal for its background and can block for seconds.
 var (
 	accentColor  = lipgloss.Color("#10B981")
-	mutedColor   = lipgloss.Color("#8A8A8A")
+	mutedColor   = lipgloss.Color("#6E6E6E")
+	softColor    = lipgloss.Color("#B0B0B0")
 	warningColor = lipgloss.Color("#F59E0B")
 	errorColor   = lipgloss.Color("#EF4444")
 )
@@ -72,6 +73,11 @@ func (theme Theme) Accent(text string) string {
 // Muted is for labels, hints and finished questions.
 func (theme Theme) Muted(text string) string {
 	return theme.paint(text, lipgloss.NewStyle().Foreground(mutedColor))
+}
+
+// Soft is a gray between the muted gray and normal text, used for the middle of the mark.
+func (theme Theme) Soft(text string) string {
+	return theme.paint(text, lipgloss.NewStyle().Foreground(softColor))
 }
 
 func (theme Theme) Warning(text string) string {

@@ -101,7 +101,7 @@ func (c *choice) view(theme ui.Theme) (string, []string) {
 
 		lines = append(lines, optionIndent+theme.Accent("›")+" "+theme.Accent(option.Label))
 
-		for _, note := range wrap.Lines(option.Note, 50) {
+		for _, note := range wrap.Lines(option.Note, 60) {
 			if note != "" {
 				lines = append(lines, optionIndent+"  "+theme.Muted(note))
 			}

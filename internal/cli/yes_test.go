@@ -112,7 +112,7 @@ func TestSettleSavesWizardAnswersAndScripts(t *testing.T) {
 		t.Fatalf("settle = %+v, %v", got, err)
 	}
 
-	if want := "\n  Saved your answers to package.json (key \"nxtgo\").\n"; epilogue != want {
+	if want := "\n  Saved to package.json\n"; epilogue != want {
 		t.Errorf("epilogue = %q, want %q", epilogue, want)
 	}
 

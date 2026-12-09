@@ -24,7 +24,7 @@ Calm and almost monochrome, in the spirit of the shadcn, Vercel, Supabase and Da
 - Header: a small ASCII mark (plain characters only, no box drawing or block characters, so every font draws it the same) with `nxtgo` in bold, the tagline and the version beside it. On a terminal too narrow for the mark, only the three text lines are printed.
 - One question at a time: `? Where are your routes? › app` while active, then it collapses to `✓ Where are your routes? app` (accent check, dim question, normal answer). Yes or no reads `Yes / No` with the selected one underlined in the accent; a choice is a short vertical list with `›` on the focused item. Defaults are pre-filled. Zod is not asked until it is generated.
 - Steps: `✓ Found 3 routes in app`, `✓ Type-checked 3 route packages`, `✓ Analyzed 6 handlers`, `✓ Wrote 4 files to types/go`. A step shows a spinner while it runs and ends in `✓` (accent) or `✗` (red).
-- Summary: a thin rounded box with dim labels and aligned values (Routes, Types, Output, Time), then a dim `Saved your answers to package.json (key "nxtgo").` when the wizard ran.
+- Summary: a thin rounded box with dim labels and aligned values (Routes, Types, Output, Time), then a dim `Saved to package.json` when the wizard ran.
 - Warnings: a yellow `!` and the text, the hint dim and indented underneath. No file prefix when the warning is not about a file.
 - Width: lines wrap and the box fits the terminal, never wider than 60 columns.
 - The header reveals line by line in about 300 ms, only when stdout is a terminal, colors are on, and neither `NO_COLOR`, `TERM=dumb` nor `CI` is set. Otherwise it prints static.

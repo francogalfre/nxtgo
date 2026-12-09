@@ -18,10 +18,10 @@ type Item struct {
 
 const (
 	textIndent = "    "
-	maxWidth   = 60
+	maxWidth   = 72
 )
 
-// Render prints each warning as a yellow mark and its text, with the hint dim underneath.
+// Render prints each warning as a yellow mark and dim text, with the hint dim underneath.
 func Render(theme ui.Theme, items []Item, width int) string {
 	var out strings.Builder
 
@@ -29,7 +29,7 @@ func Render(theme ui.Theme, items []Item, width int) string {
 
 	for _, item := range items {
 		for position, line := range wrap.Lines(location(item)+item.Message, lineWidth) {
-			out.WriteString(prefix(theme, position) + line + "\n")
+			out.WriteString(prefix(theme, position) + theme.Muted(line) + "\n")
 		}
 
 		for _, line := range wrap.Lines(item.Hint, lineWidth) {

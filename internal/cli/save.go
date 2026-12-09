@@ -23,7 +23,7 @@ func save(settings config.Config, env environment) (string, error) {
 		items = append(items, warnings.Item{Message: wizard.AllScopeWarning})
 	}
 
-	saved := "\n  " + env.theme.Muted(`Saved your answers to package.json (key "nxtgo").`) + "\n"
+	saved := "\n  " + env.theme.Muted("Saved to package.json") + "\n"
 
 	return saved + warningBlock(env, items), nil
 }

@@ -45,7 +45,7 @@ func Render(theme ui.Theme, version string, width int) string {
 
 // Rows returns the header one line at a time, so a caller can reveal them slowly.
 func Rows(theme ui.Theme, version string, width int) []string {
-	text := []string{theme.Bold("nxtgo"), theme.Muted(tagline), theme.Muted(version)}
+	text := []string{theme.Bold("nxtgo"), tagline, theme.Muted(version)}
 
 	if width < len(indent)+markWidth+len(gap)+len(tagline) {
 		return []string{indent + text[0], indent + text[1], indent + text[2]}
@@ -64,13 +64,14 @@ func Rows(theme ui.Theme, version string, width int) []string {
 	return rows
 }
 
-// shade dims the outer rows so the mark fades out at the top and the bottom.
+// shade keeps the mark dim and lifts only the center rows.
 func shade(theme ui.Theme, line string, position int) string {
-	if position == 0 || position == len(lines)-1 {
-		return theme.Muted(line)
+	center := len(lines) / 2
+	if position >= center-1 && position <= center+1 {
+		return theme.Soft(line)
 	}
 
-	return line
+	return theme.Muted(line)
 }
 
 func widest(rows []string) int {
