@@ -54,7 +54,7 @@ This table defines the contract; every row must have its case in the test corpus
 | `int64`, `uint64` | `number` with a warning | Without the `,string` tag it can lose precision above 2^53. With `,string` it is `string` |
 | `[]T` | `T[] \| null` | A nil slice serializes as `null` |
 | `[N]T` | `T[]` | Fixed-length arrays are never `null` |
-| `[]byte` | `string` | Base64 |
+| `[]byte` | `string \| null` | Base64. A nil slice serializes as `null` |
 | `*T` | `T \| null` | Required if it has no `omitempty` |
 | Field with `omitempty` or `omitzero` (Go 1.24) | Optional property `x?:` | A pointer with `omitempty` is `x?: T` |
 | Field with `json:"-"` or unexported | Omitted | |
@@ -65,13 +65,17 @@ This table defines the contract; every row must have its case in the test corpus
 | Embedded struct without a tag | Fields flattened into the parent | Handle name collisions |
 | `type Status string` with constants | Literal union | `"draft" \| "sent"` |
 | Generics `Page[T]` | `Page<T>` | |
-| Types with their own `MarshalJSON` or `MarshalText` | Known-types table or `unknown` with a warning | Known: `uuid.UUID` and `pgtype.UUID` to `string`, `sql.Null*` to `T \| null`, decimals to `string` |
+| Interface other than `any`, anonymous struct embedding a type with a marshaler | `unknown` with a warning | The JSON depends on the value inside, or on the promoted marshaler |
+| Map key that is not a string or integer kind and has no `MarshalText` on the key type itself | `unknown` with a warning | `encoding/json` refuses such a map |
+| Types with their own `MarshalJSON` or `MarshalText` | Known-types table or `unknown` with a warning | Known: `uuid.UUID` and `decimal.Decimal` to `string`; `pgtype.UUID`, `uuid.NullUUID` and `decimal.NullDecimal` to `string \| null` (they marshal `null` when not valid). `sql.Null*` have no `MarshalJSON`, so they are plain structs: `{ String: string; Valid: boolean }` |
 
 ## 5. Naming and collisions
 
 - Unexported types that appear in a response are also generated, with the first letter capitalized in TypeScript.
 - Two types with the same name in different packages are qualified with the package name, deterministically.
-- Types from shared packages go to `shared/<package>.ts`, once; routes import them.
+- A type named like a TypeScript global (`Record`, `Blob`, `Array`, `Partial`, `Required`, `Readonly`, `Pick`, `Omit`, `Date`, `Map`, `Set`, `Promise`, `Error`, `Object`, `String`, `Number`, `Boolean`) or like an export of the route (`Params`, `<METHOD>Query`, `<METHOD>Body`, `<METHOD>Response...`) gets the package name as a prefix: `ModelsRecord`.
+- Function-local types with the same name in one package are numbered in the order the generator meets them (routes in order, methods as `GET`, `HEAD`, `POST`, ...): `response`, `response2`, `response3`. A local type also avoids the name of any package-level type.
+- Types from shared packages go to `shared/<package>.ts`, once; routes import them. A top-level route folder named `shared` is an error, because its output would sit among those files.
 
 ## 6. Output format
 

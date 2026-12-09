@@ -13,8 +13,9 @@ func TestRun(t *testing.T) {
 		wantStdoutText string
 	}{
 		{"version flag prints the version", []string{"--version"}, exitSuccess, "nxtgo 1.2.3\n"},
+		{"help exits successfully", []string{"-h"}, exitSuccess, ""},
 		{"unknown flag is a usage error", []string{"--nope"}, exitUsage, ""},
-		{"no arguments is a usage error for now", nil, exitUsage, ""},
+		{"missing app folder fails", []string{"--in", "does-not-exist"}, exitFailure, ""},
 	}
 
 	for _, test := range tests {
