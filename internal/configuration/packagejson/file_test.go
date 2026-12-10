@@ -3,6 +3,7 @@ package packagejson
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -194,8 +195,12 @@ func TestWriteKeepsPermissionsAndLeavesNoTemporaryFile(t *testing.T) {
 	}
 
 	info, err := os.Stat(path)
-	if err != nil || info.Mode().Perm() != 0o640 {
-		t.Errorf("mode = %v, err = %v", info.Mode(), err)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o640 {
+		t.Errorf("mode = %v", info.Mode())
 	}
 
 	entries, _ := os.ReadDir(directory)
