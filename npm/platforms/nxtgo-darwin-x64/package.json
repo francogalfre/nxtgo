@@ -1,6 +1,6 @@
 {
   "name": "nxtgo-darwin-x64",
-  "version": "0.0.0",
+  "version": "0.1.1",
   "description": "The nxtgo binary for macOS x64. Install nxtgo instead.",
   "license": "MIT",
   "repository": {
