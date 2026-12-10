@@ -11,7 +11,7 @@ The product is a single command: `npx nxtgo` (alias `nxtgo run`). The first time
 | 1 | Where are your routes | `app/` or `src/app/` (detected automatically) |
 | 2 | Where should types go | `types/go` |
 | 3 | Generate Zod schemas | Yes when `zod` is in `dependencies` or `devDependencies` of `package.json`, otherwise No |
-| 4 | Which structs to include | Those used by the routes (the other option is every exported struct of the module packages the routes import, written to `shared/<package>.ts`) |
+| 4 | Which structs to include | Those used by the routes (the other option is every exported struct of the module packages the routes import, directly or through other module packages, written to `shared/<package>.ts`) |
 | 5 | Regenerate on `dev` and `build` | Yes, adjusting the `package.json` scripts |
 
 The answers are stored under a `"nxtgo"` key inside `package.json`. No new file is created in the user's project root. With `--yes`, or when stdin or stdout is not a terminal, the wizard is skipped and the detected defaults plus the flags are used in memory. Nothing is written to `package.json`: only the wizard saves the answers and adds the `predev` and `prebuild` scripts, so CI never modifies the project.
