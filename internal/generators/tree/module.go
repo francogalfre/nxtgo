@@ -5,9 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/francogalfre/nxtgo/internal/generators"
 	"github.com/francogalfre/nxtgo/internal/loader"
-	"github.com/francogalfre/nxtgo/internal/semantics"
 )
 
 // ModulePackages lists the packages of the user's module that the routes import, directly or through other module packages, each once.
@@ -44,18 +42,4 @@ func collectModuleImports(pkg *types.Package, modulePath string, seen map[string
 	}
 
 	return found
-}
-
-func (generator *generator) moduleDeclarations(packages []*types.Package) []semantics.Declaration {
-	var keys []semantics.Key
-
-	for _, pkg := range packages {
-		keys = append(keys, generator.converter.Exported(pkg)...)
-
-		for _, warning := range generator.converter.Warnings() {
-			generator.warnings = append(generator.warnings, generators.Warning{File: pkg.Path(), Message: warning.Message, Hint: warning.Hint})
-		}
-	}
-
-	return reachableFrom(generator.converter, keys)
 }

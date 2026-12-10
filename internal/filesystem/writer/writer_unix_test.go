@@ -16,7 +16,7 @@ func TestWriteUsesReadablePermissionsAndReplacesAtomically(t *testing.T) {
 	directory := t.TempDir()
 	target := filepath.Join(directory, "api", "route.ts")
 
-	if _, err := Write(directory, map[string][]byte{"api/route.ts": []byte("a\n")}); err != nil {
+	if _, err := Write(directory, map[string][]byte{"api/route.ts": []byte(generatedHeader + "\na\n")}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -25,7 +25,7 @@ func TestWriteUsesReadablePermissionsAndReplacesAtomically(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := Write(directory, map[string][]byte{"api/route.ts": []byte("b\n")}); err != nil {
+	if _, err := Write(directory, map[string][]byte{"api/route.ts": []byte(generatedHeader + "\nb\n")}); err != nil {
 		t.Fatal(err)
 	}
 

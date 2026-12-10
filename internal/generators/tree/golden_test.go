@@ -144,6 +144,10 @@ func generatedTree(result generators.Result) map[string]string {
 func writeExpected(t *testing.T, name string, tree map[string]string) {
 	t.Helper()
 
+	if err := os.RemoveAll(filepath.Join(corpusRoot(), name, "expected")); err != nil {
+		t.Fatal(err)
+	}
+
 	for path, content := range tree {
 		target := filepath.Join(corpusRoot(), name, "expected", filepath.FromSlash(path))
 

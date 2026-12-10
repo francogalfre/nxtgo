@@ -3,33 +3,10 @@ package query
 import (
 	"go/ast"
 
-	"github.com/francogalfre/nxtgo/internal/analyzer"
 	"github.com/francogalfre/nxtgo/internal/analyzer/flow"
 )
 
-// formValue reads r.FormValue("key").
-func (found *finder) formValue(frame *flow.Frame, call *ast.CallExpr) {
-	selector, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok || selector.Sel.Name != "FormValue" || len(call.Args) != 1 ||
-		!analyzer.IsNamed(frame.Type(selector.X), "net/http", "Request") {
-		return
-	}
-
-	found.record(frame, call.Args[0], call)
-}
-
-func (found *finder) record(frame *flow.Frame, key ast.Expr, at ast.Node) {
-	name, ok := frame.ConstString(key)
-	if !ok {
-		found.warn(at)
-
-		return
-	}
-
-	found.keys[name] = true
-}
-
-// scan checks every use of a query source in one body: it must end in Get, Has or an index with a key.
+// scan checks every use of a query or form source in one body: it must end in Get, Has or an index with a key.
 func (found *finder) scan(frame *flow.Frame) {
 	var stack []ast.Node
 
@@ -41,8 +18,8 @@ func (found *finder) scan(frame *flow.Frame) {
 		}
 
 		if expression, ok := node.(ast.Expr); ok {
-			if recognizable, isSource := sourceOf(frame, expression); isSource {
-				found.consume(frame, expression, stack, recognizable)
+			if kind, recognizable := sourceOf(frame, expression, found.hasForm); kind != notSource {
+				found.consume(frame, expression, stack, kind, recognizable)
 			}
 		}
 
@@ -52,21 +29,23 @@ func (found *finder) scan(frame *flow.Frame) {
 	})
 }
 
-func (found *finder) consume(frame *flow.Frame, source ast.Expr, stack []ast.Node, recognizable bool) {
+func (found *finder) consume(frame *flow.Frame, source ast.Expr, stack []ast.Node, kind sourceKind, recognizable bool) {
+	found.multipart = found.multipart || kind == fileSource
+
 	if !recognizable || len(stack) == 0 {
-		found.warn(source)
+		found.warn(source, kind)
 
 		return
 	}
 
 	switch parent := stack[len(stack)-1].(type) {
 	case *ast.SelectorExpr:
-		if found.consumeMethod(frame, source, parent, stack) {
+		if found.consumeMethod(frame, source, parent, stack, kind) {
 			return
 		}
 	case *ast.IndexExpr:
 		if parent.X == source {
-			found.record(frame, parent.Index, parent)
+			found.record(frame, parent.Index, parent, kind)
 
 			return
 		}
@@ -80,10 +59,12 @@ func (found *finder) consume(frame *flow.Frame, source ast.Expr, stack []ast.Nod
 		}
 	}
 
-	found.warn(source)
+	found.warn(source, kind)
 }
 
-func (found *finder) consumeMethod(frame *flow.Frame, source ast.Expr, method *ast.SelectorExpr, stack []ast.Node) bool {
+func (found *finder) consumeMethod(
+	frame *flow.Frame, source ast.Expr, method *ast.SelectorExpr, stack []ast.Node, kind sourceKind,
+) bool {
 	if len(stack) < 2 || method.X != source || (method.Sel.Name != "Get" && method.Sel.Name != "Has") {
 		return false
 	}
@@ -93,7 +74,7 @@ func (found *finder) consumeMethod(frame *flow.Frame, source ast.Expr, method *a
 		return false
 	}
 
-	found.record(frame, call.Args[0], call)
+	found.record(frame, call.Args[0], call, kind)
 
 	return true
 }

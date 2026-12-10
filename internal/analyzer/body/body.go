@@ -14,12 +14,10 @@ import (
 func Find(fileSet *token.FileSet, method string, handler *flow.Frame) (*analyzer.Value, []analyzer.Warning) {
 	var found *analyzer.Value
 	var warnings []analyzer.Warning
-	var firstRead *ast.CallExpr
+	var seen reads
 
 	handler.Calls(func(frame *flow.Frame, call *ast.CallExpr) {
-		if firstRead == nil && readsBody(frame, call) {
-			firstRead = call
-		}
+		seen.note(frame, call)
 
 		if found != nil {
 			return
@@ -38,7 +36,7 @@ func Find(fileSet *token.FileSet, method string, handler *flow.Frame) (*analyzer
 		}
 	})
 
-	if found == nil && firstRead != nil {
+	if firstRead := seen.unexplained(); found == nil && firstRead != nil {
 		warnings = append(warnings, analyzer.Warning{
 			Position: fileSet.Position(firstRead.Pos()), Method: method,
 			Message: "request body is read but its type is unknown",
@@ -47,6 +45,41 @@ func Find(fileSet *token.FileSet, method string, handler *flow.Frame) (*analyzer
 	}
 
 	return found, warnings
+}
+
+// reads remembers the first calls that receive the request body.
+type reads struct {
+	first *ast.CallExpr
+	// unwrapped is the first one that is not a size limit around the body.
+	unwrapped  *ast.CallExpr
+	parsesForm bool
+}
+
+func (seen *reads) note(frame *flow.Frame, call *ast.CallExpr) {
+	function := frame.Callee(call)
+	seen.parsesForm = seen.parsesForm || analyzer.IsFormParser(function)
+
+	if !readsBody(frame, call) {
+		return
+	}
+
+	if seen.first == nil {
+		seen.first = call
+	}
+
+	limits := analyzer.IsFunction(function, "net/http", "MaxBytesReader") || analyzer.IsFunction(function, "io", "LimitReader")
+	if seen.unwrapped == nil && !limits {
+		seen.unwrapped = call
+	}
+}
+
+// unexplained returns the call to warn about: limiting a body that is then parsed as a form is expected.
+func (seen reads) unexplained() *ast.CallExpr {
+	if seen.parsesForm {
+		return seen.unwrapped
+	}
+
+	return seen.first
 }
 
 // readsBody is true for a call that receives r.Body as an argument.

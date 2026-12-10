@@ -23,6 +23,10 @@ type Difference struct {
 
 // Compare lists the differences between the tree and the output folder, sorted by path, and writes nothing.
 func Compare(outputDirectory string, files map[string][]byte) ([]Difference, error) {
+	if err := refuseHandwritten(outputDirectory, files); err != nil {
+		return nil, err
+	}
+
 	var differences []Difference
 
 	for path, content := range files {

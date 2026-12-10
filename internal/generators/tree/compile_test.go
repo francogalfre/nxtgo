@@ -6,39 +6,53 @@ import (
 	"testing"
 
 	"github.com/francogalfre/nxtgo/internal/filesystem/writer"
+	"github.com/francogalfre/nxtgo/internal/generators/zod"
 )
 
+// TestCorpusCompilesWithTypeScript type checks api.ts and api.zod.ts of every case, an app without routes,
+// and the calls in client/usage.ts.
 func TestCorpusCompilesWithTypeScript(t *testing.T) {
-	npx, err := exec.LookPath("npx")
+	npm, err := exec.LookPath("npm")
 	if err != nil {
-		t.Skip("npx is not installed, skipping the TypeScript compile check")
+		t.Skip("npm is not installed, skipping the TypeScript compile check")
 	}
 
 	directory := t.TempDir()
+	installPackages(t, directory, npm, "zod@4", "typescript@5")
 
 	var paths []string
 
 	for _, name := range corpusCases(t) {
-		result := generateCaseWith(t, name, 0)
-
-		if _, err := writer.Write(filepath.Join(directory, name), result.Files); err != nil {
-			t.Fatal(err)
-		}
-
-		for path := range result.Files {
-			paths = append(paths, filepath.Join(name, filepath.FromSlash(path)))
-		}
+		result := generateCaseWith(t, name, zod.Version4)
+		paths = append(paths, writeFiles(t, directory, name, result.Files)...)
 	}
+
+	empty := Generate(nil, "", nil, nil, zod.Version4)
+	paths = append(paths, writeFiles(t, directory, "empty", empty.Files)...)
+
+	usage := filepath.Join("client", "usage.ts")
+	copyFromCorpus(t, usage, filepath.Join(directory, usage))
 
 	arguments := []string{
-		"-y", "-p", "typescript@5", "tsc", "--noEmit", "--strict", "--target", "es2022",
-		"--module", "esnext", "--moduleResolution", "bundler", "--lib", "es2022,dom",
+		"--noEmit", "--strict", "--target", "es2022", "--module", "esnext",
+		"--moduleResolution", "bundler", "--lib", "es2022,dom",
+	}
+	run(t, directory, filepath.Join(directory, "node_modules", ".bin", "tsc"), append(arguments, append(paths, usage)...)...)
+}
+
+// writeFiles writes the files of one case under its folder and returns their paths relative to directory.
+func writeFiles(t *testing.T, directory, name string, files map[string][]byte) []string {
+	t.Helper()
+
+	if _, err := writer.Write(filepath.Join(directory, name), files); err != nil {
+		t.Fatal(err)
 	}
 
-	command := exec.Command(npx, append(arguments, paths...)...)
-	command.Dir = directory
+	var paths []string
 
-	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("tsc failed: %v\n%s", err, output)
+	for path := range files {
+		paths = append(paths, filepath.Join(name, filepath.FromSlash(path)))
 	}
+
+	return paths
 }

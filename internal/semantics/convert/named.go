@@ -109,6 +109,11 @@ func constantUnion(named *types.Named) (semantics.Type, bool) {
 		return semantics.Type{}, false
 	}
 
+	// A field the handler never sets holds the zero value, which must be a member too.
+	if !seen[""] {
+		values = append(values, "")
+	}
+
 	sort.Strings(values)
 
 	members := make([]semantics.Type, len(values))

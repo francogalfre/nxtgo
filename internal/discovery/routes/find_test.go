@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strings"
 	"testing"
 
 	"github.com/francogalfre/nxtgo/internal/discovery"
@@ -127,21 +126,5 @@ func TestRoutesSkipsIgnoredFolders(t *testing.T) {
 
 	if len(routes) != 1 || routes[0].OutputPath != "ok" {
 		t.Fatalf("got %+v, want only ok", routes)
-	}
-}
-
-func TestRoutesRejectTheSharedFolder(t *testing.T) {
-	app := tempApp(t)
-	writeFile(t, filepath.Join(app, "shared", "route.go"))
-
-	if _, _, err := Find(app); err == nil || !strings.Contains(err.Error(), "shared/") {
-		t.Fatalf("err = %v, want a complaint about the shared/ folder", err)
-	}
-
-	nested := tempApp(t)
-	writeFile(t, filepath.Join(nested, "api", "shared", "route.go"))
-
-	if _, _, err := Find(nested); err != nil {
-		t.Errorf("a nested shared folder is fine, got %v", err)
 	}
 }

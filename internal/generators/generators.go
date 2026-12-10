@@ -9,11 +9,11 @@ type Warning struct {
 	Hint    string
 }
 
-// Result is the generated tree, keyed by path relative to the output folder.
+// Result is the generated files, keyed by path relative to the output folder.
 type Result struct {
 	Files    map[string][]byte
 	Warnings []Warning
-	// Routes counts the route files and Types counts every exported or declared type in the tree.
+	// Routes counts the URL paths and Types counts the named types declared.
 	Routes int
 	Types  int
 }

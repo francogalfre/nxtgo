@@ -20,7 +20,7 @@ type diamondWithTop struct {
 }
 
 func moreRows() []row {
-	return slices.Concat(diamondRows(), quotedRows(), unknownRows())
+	return slices.Concat(diamondRows(), quotedRows(), unknownRows(), knownRows())
 }
 
 func diamondRows() []row {

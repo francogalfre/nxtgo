@@ -43,12 +43,30 @@ type Response struct {
 	Value  Value
 }
 
+type FormField struct {
+	Name string
+	// File marks an uploaded file; the other fields are strings.
+	File bool
+}
+
+// Form is the form body of a POST, PUT or PATCH handler.
+type Form struct {
+	// Fields is sorted by name and unique.
+	Fields []FormField
+	// Multipart means the handler only accepts multipart/form-data.
+	Multipart bool
+}
+
 type Method struct {
-	Name      string
-	Body      *Value
+	Name string
+	Body *Value
+	// Form is nil when the handler reads no form field and does not need multipart.
+	Form      *Form
 	Responses []Response
 	// Query is sorted and unique.
 	Query []string
+	// RepeatedQuery lists the Query keys the handler reads as a list, such as query["tag"].
+	RepeatedQuery []string
 }
 
 type Warning struct {

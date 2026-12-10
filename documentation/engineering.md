@@ -13,6 +13,8 @@ discovery → loader → analyzer → semantics → generators → filesystem
   routes      types    handlers   JSON rules   ts + zod     writer
 ```
 
+Inside `generators`, `collect` turns analyzed routes into endpoints, `names` merges and names the types, and `typescript`, `client` and `zod` write `api.ts` and `api.zod.ts`.
+
 ## Repository layout
 
 Every folder is one lowercase word, because Go package names are. Each package is split into subfolders by concern: the parent holds the shared types and imports no subfolder, and each subfolder imports the parent.
@@ -50,9 +52,12 @@ nxtgo/
 │   │   ├── known/           # well-known library types
 │   │   └── tags/            # json and validate tags
 │   ├── generators/          # shared types for generation
-│   │   ├── tree/            # orchestration: the output file tree
-│   │   ├── typescript/      # type renderer
-│   │   └── zod/             # schema generator (checks, render, schema)
+│   │   ├── tree/            # orchestration: builds api.ts and api.zod.ts
+│   │   ├── collect/         # analyzed routes to endpoints and their named types
+│   │   ├── names/           # merging identical types, unique names
+│   │   ├── typescript/      # named types and the Routes interface
+│   │   ├── client/          # typed fetch client appended to api.ts
+│   │   └── zod/             # schema generator (bundle, checks, render, schema)
 │   ├── filesystem/
 │   │   ├── writer/          # writes the tree, removes stale generated files, compares
 │   │   └── watcher/         # fsnotify, debounce
@@ -111,8 +116,9 @@ Dev tools are pinned in `tools/go.mod` and run with `go tool -modfile=tools/go.m
 - 2026-12-08: The `"nxtgo"` key of `package.json` holds `in` (the routes folder, such as `app` or `src/app`), `out`, `zod`, `scope` (`routes` or `all`) and `scripts`. It is edited as text so the rest of the file keeps its bytes, key order and indentation. With `scripts` on, `predev` and `prebuild` are set to `nxtgo --yes`; an existing script with other content is kept and reported. Flags override saved answers, which override detected defaults.
 - 2026-12-08: `charmbracelet/huh` was dropped. It cannot render the clack layout (gutter, collapsed answers, inline yes or no) without fighting its form padding, so prompts are small bubbletea models. The logo animation and the spinner use plain escape codes and are off without a terminal, with colors off, or when `CI` is set.
 - 2026-12-08: The CLI never uses Bubble Tea or adaptive colors. Bubble Tea queries the terminal background in an `init`, which blocks up to 5 seconds on terminals that do not answer. Prompts read the raw terminal in `internal/terminal/field` and the palette uses fixed colors, so nothing asks the terminal anything. One accent (emerald), yellow for warnings, red for errors.
-- 2026-12-08: Scope `all` generates every exported non-interface named type of the module packages the routes import, directly or through other module packages, into `shared/<package>.ts`.
-- 2026-12-08: Zod schemas are written only for what a request carries (params, query, body) and the types the body reaches. The Zod major version comes from the range in `package.json` (3 or 4, default 4). A recursive generic type has no schema: it is `z.unknown()` with a warning, because a schema function cannot be annotated with its own type. A `validate` tag nxtgo cannot express keeps the base schema, adds a comment and a warning, and `dive` stops all later tags of that field. The corpus turns schemas on per case with a `zod` marker file (empty for Zod 4, `3` for Zod 3), so the TypeScript goldens stay independent of Zod.
+- 2026-12-08: Scope `all` generates every exported non-interface named type of the module packages the routes import, directly or through other module packages, into `api.ts`.
+- 2026-12-08: Zod schemas are written only for what a request carries (params, query, body, form) and the types it reaches. The Zod major version comes from the range in `package.json` (3 or 4, default 4). A recursive generic type has no schema: it is `z.unknown()` with a warning, because a schema function cannot be annotated with its own type. A `validate` tag nxtgo cannot express keeps the base schema, adds a comment and a warning, and `dive` stops all later tags of that field. The corpus turns schemas on per case with a `zod` marker file (empty for Zod 4, `3` for Zod 3), so the TypeScript goldens stay independent of Zod.
 - 2026-12-09: `--watch` uses `github.com/fsnotify/fsnotify` v1.9.0 (the standard Go file watcher; it works on Linux, macOS and Windows and keeps `go 1.24.0`). `--check` and the stale file cleanup treat a file as generated only when its first line is the nxtgo header, so nothing else in the output folder is ever read as stale or deleted.
 - 2026-12-09: internal/ uses nine top-level packages named as long nouns (commands, configuration, discovery, loader, analyzer, semantics, generators, filesystem, terminal). Subfolders keep the split by concern.
 - 2026-12-09: Releases run from `.github/workflows/release.yml` on a `v*` tag: GoReleaser (`.goreleaser.yaml`) builds five targets with `CGO_ENABLED=0` and the version through `-X main.version`, then `scripts/npm-publish.sh` copies each binary into `npm/platforms/nxtgo-<os>-<arch>/` and publishes the platform packages first and the `nxtgo` wrapper last, with provenance. npm authenticates through trusted publishing (OIDC, no token): the workflow installs npm 11 on Node 24, and the script adds `--provenance` only in GitHub Actions. The script skips versions already on the registry. Binaries are never committed. The version comes from the ldflag, falling back to `debug.ReadBuildInfo` for `go install`.
+- 2026-12-10: The output is two files, not a tree that mirrors the routes: `api.ts` (every named type, a `Routes` interface keyed `"METHOD /path"`, and a typed fetch client with no dependencies) and `api.zod.ts`. One import gives the frontend every type, and per-route files repeated aliases and hid types. This replaces the per-route `route.ts`, `route.zod.ts` and `shared/<package>.ts` files. The client is a static `generators/client/runtime.ts` embedded in the binary, preceded by small per-route tables. nxtgo never overwrites a file that lacks its header.

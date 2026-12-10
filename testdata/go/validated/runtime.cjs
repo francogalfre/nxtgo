@@ -1,6 +1,5 @@
 // Parses samples with the generated schemas and prints one line per sample: its name and whether it passed.
-const orders = require("./out/validated/api/orders/route.zod.js");
-const order = require("./out/validated/api/orders/[id]/route.zod.js");
+const schemas = require("./out/validated/api.zod.js");
 
 const line = { sku: "123e4567-e89b-42d3-a456-426614174000", quantity: 2, price: 1.5 };
 const valid = {
@@ -20,20 +19,20 @@ const valid = {
 };
 
 const samples = {
-  "valid order": [orders.POSTBodySchema, valid],
-  "empty note is allowed by omitempty": [orders.POSTBodySchema, { ...valid, note: "" }],
-  "bad email": [orders.POSTBodySchema, { ...valid, customer: { ...valid.customer, email: "nope" } }],
-  "null contact with required": [orders.POSTBodySchema, { ...valid, contact: null }],
-  "priority outside oneof": [orders.POSTBodySchema, { ...valid, priority: "urgent" }],
-  "no lines": [orders.POSTBodySchema, { ...valid, lines: [] }],
-  "quantity above lte": [orders.POSTBodySchema, { ...valid, lines: [{ ...line, quantity: 100 }] }],
-  "accepted false with required": [orders.POSTBodySchema, { ...valid, accepted: false }],
-  "recursive child without name": [orders.POSTBodySchema, { ...valid, category: { name: "a", children: [{}] } }],
-  "note longer than max": [orders.POSTBodySchema, { ...valid, note: "x".repeat(201) }],
-  "update status with a space": [order.PUTBodySchema, { status: "in transit" }],
-  "update status outside oneof": [order.PUTBodySchema, { status: "lost" }],
-  "params": [order.ParamsSchema, { id: "o_1" }],
-  "query": [order.PUTQuerySchema, {}],
+  "valid order": [schemas.CreateOrderRequestSchema, valid],
+  "empty note is allowed by omitempty": [schemas.CreateOrderRequestSchema, { ...valid, note: "" }],
+  "bad email": [schemas.CreateOrderRequestSchema, { ...valid, customer: { ...valid.customer, email: "nope" } }],
+  "null contact with required": [schemas.CreateOrderRequestSchema, { ...valid, contact: null }],
+  "priority outside oneof": [schemas.CreateOrderRequestSchema, { ...valid, priority: "urgent" }],
+  "no lines": [schemas.CreateOrderRequestSchema, { ...valid, lines: [] }],
+  "quantity above lte": [schemas.CreateOrderRequestSchema, { ...valid, lines: [{ ...line, quantity: 100 }] }],
+  "accepted false with required": [schemas.CreateOrderRequestSchema, { ...valid, accepted: false }],
+  "recursive child without name": [schemas.CreateOrderRequestSchema, { ...valid, category: { name: "a", children: [{}] } }],
+  "note longer than max": [schemas.CreateOrderRequestSchema, { ...valid, note: "x".repeat(201) }],
+  "update status with a space": [schemas.UpdateOrderRequestSchema, { status: "in transit" }],
+  "update status outside oneof": [schemas.UpdateOrderRequestSchema, { status: "lost" }],
+  "params": [schemas.PutApiOrdersIdParamsSchema, { id: "o_1" }],
+  "query": [schemas.PutApiOrdersIdQuerySchema, {}],
 };
 
 for (const [name, [schema, value]] of Object.entries(samples)) {
