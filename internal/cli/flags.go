@@ -12,6 +12,8 @@ import (
 type parsedFlags struct {
 	overrides   config.Overrides
 	yes         bool
+	watch       bool
+	check       bool
 	showVersion bool
 }
 
@@ -24,6 +26,8 @@ func parseFlags(arguments []string, standardError io.Writer) (parsed parsedFlags
 	flags.StringVar(&parsed.overrides.Out, "out", "", "folder the TypeScript files are written to")
 	flags.BoolVar(&parsed.overrides.All, "all", false, "include every exported struct of the module")
 	flags.BoolVar(&parsed.yes, "yes", false, "do not ask questions; use saved answers or defaults")
+	flags.BoolVar(&parsed.watch, "watch", false, "regenerate when Go files change")
+	flags.BoolVar(&parsed.check, "check", false, "write nothing and exit 1 when the generated types are out of date")
 	flags.BoolVar(&parsed.showVersion, "version", false, "print the version and exit")
 
 	zod := flags.Bool("zod", false, "generate Zod schemas")
@@ -37,14 +41,8 @@ func parseFlags(arguments []string, standardError io.Writer) (parsed parsedFlags
 		return parsed, exitUsage, true
 	}
 
-	if flags.NArg() > 0 {
-		fmt.Fprintf(standardError, "nxtgo: unexpected argument %q\n", flags.Arg(0))
-
-		return parsed, exitUsage, true
-	}
-
-	if *zod && *noZod {
-		fmt.Fprintln(standardError, "nxtgo: use either --zod or --no-zod, not both")
+	if message := usageProblem(flags, parsed, *zod, *noZod); message != "" {
+		fmt.Fprintln(standardError, message)
 
 		return parsed, exitUsage, true
 	}
@@ -55,4 +53,18 @@ func parseFlags(arguments []string, standardError io.Writer) (parsed parsedFlags
 	}
 
 	return parsed, exitSuccess, false
+}
+
+// usageProblem is the message for a bad combination of arguments, or empty when they are fine.
+func usageProblem(flags *flag.FlagSet, parsed parsedFlags, zod, noZod bool) string {
+	switch {
+	case flags.NArg() > 0:
+		return fmt.Sprintf("nxtgo: unexpected argument %q", flags.Arg(0))
+	case zod && noZod:
+		return "nxtgo: use either --zod or --no-zod, not both"
+	case parsed.watch && parsed.check:
+		return "nxtgo: use either --watch or --check, not both"
+	}
+
+	return ""
 }

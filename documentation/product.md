@@ -56,20 +56,65 @@ Each `route.ts` exports predictable names per method: `GETResponse`, `POSTBody`,
 | `--in <dir>` / `--out <dir>` | Change the routes folder (`app` or `src/app`, the folder that holds the `route.go` files) and the output folder |
 | `--zod` / `--no-zod` | Force Zod on or off |
 | `--all` | Include all exported structs in the module (see the risk in [roadmap.md](./roadmap.md)) |
-| `--watch` | Regenerate when `.go` files change |
-| `--check` | Writes nothing; exits with an error if types are out of date (CI) |
+| `--watch` | Generate once, then regenerate when `.go` files, `go.mod` or `package.json` change (see [Watch mode](#watch-mode)) |
+| `--check` | Writes nothing; exits 1 if the generated types are out of date (see [Check mode](#check-mode-and-ci)) |
 | `--yes` | Does not ask and does not write `package.json`; uses saved answers or defaults |
 
-`--zod` with `--no-zod` is a usage error. `nxtgo run` is an alias of `nxtgo`. A routes folder that does not exist is an error that names the folder and suggests `app` or `src/app`.
+`--zod` with `--no-zod`, and `--watch` with `--check`, are usage errors. `nxtgo run` is an alias of `nxtgo`. A routes folder that does not exist is an error that names the folder and suggests `app` or `src/app`.
 
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | 0 | Success, `--version`, or `--help` |
-| 1 | Runtime failure (missing folder, Go code that does not load, unreadable `package.json`) |
-| 2 | Usage error (unknown flag, unexpected argument, `--zod` with `--no-zod`) |
+| 1 | Runtime failure (missing folder, Go code that does not load, unreadable `package.json`), or `--check` found differences |
+| 2 | Usage error (unknown flag, unexpected argument, `--zod` with `--no-zod`, `--watch` with `--check`) |
 | 130 | The user cancelled the wizard with ctrl+c; nothing was written |
+
+## Watch mode
+
+`nxtgo --watch` generates once, then watches the routes folder, every package of your module that the routes import, `go.mod`, and `package.json` (the `nxtgo` key and the `zod` version). Changes are debounced by about 150 ms. Each run prints one line, `✓ regenerated 4 files in 0.3s`, followed by the warnings, or the error. A Go type error is shown and the watcher keeps running, so fixing the file regenerates the types. New folders are picked up as they appear. Ctrl+C stops it cleanly.
+
+Run it next to `next dev`, in a second terminal:
+
+```
+npx nxtgo --watch
+```
+
+To start both from one script on every platform, use the `concurrently` package (install it yourself; nxtgo never adds dependencies to your project):
+
+```json
+"dev": "concurrently \"nxtgo --watch\" \"next dev\""
+```
+
+Avoid `nxtgo --watch & next dev`: the `&` form does not work in Windows shells. The `predev` and `prebuild` scripts the wizard adds stay `nxtgo --yes`, so every `dev` and `build` starts from fresh types.
+
+## Check mode and CI
+
+`nxtgo --check` runs the whole pipeline in memory and writes nothing. It compares the result with the output folder and exits 0 when they are identical. It exits 1 when any file differs, and prints each path with its reason:
+
+```
+  changed  types/go/api/notes/route.ts
+  missing  types/go/shared/models.ts
+  stale    types/go/api/old/route.ts
+nxtgo: generated types are out of date, run nxtgo to update the types
+```
+
+`changed` means the content differs, `missing` means nxtgo would write the file and it is not there, `stale` means the file is generated but nxtgo would no longer produce it. Only files whose first line is the nxtgo header count as generated; other files in the output folder are never read as stale and never touched.
+
+A normal run deletes stale generated files and the folders they leave empty, only inside the output folder, and shows `Removed  N` in the summary when N is above 0.
+
+GitHub Actions:
+
+```yaml
+- uses: actions/setup-go@v5
+  with:
+    go-version: stable
+- uses: actions/setup-node@v4
+  with:
+    node-version: 22
+- run: npx nxtgo --check
+```
 
 ## Summary and warnings
 

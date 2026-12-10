@@ -29,6 +29,7 @@ type pipeline struct {
 	loaded     *load.Program
 	analyzed   []analyze.Route
 	result     gen.Result
+	removed    int
 }
 
 func (run *pipeline) find() (string, error) {
@@ -69,7 +70,8 @@ func (run *pipeline) analyze() (string, error) {
 	return fmt.Sprintf("Analyzed %s", count(handlers, "handler")), nil
 }
 
-func (run *pipeline) write() (string, error) {
+// build renders the whole tree in memory.
+func (run *pipeline) build() {
 	root := run.loaded.ModuleRoot
 	if root == "" {
 		root = projectRoot
@@ -81,10 +83,26 @@ func (run *pipeline) write() (string, error) {
 	}
 
 	run.result = files.Generate(run.loaded.FileSet, root, run.analyzed, extra, schemaVersion(run.settings))
+}
 
+func (run *pipeline) write() (string, error) {
+	run.build()
+
+	return run.persist()
+}
+
+// persist writes the built tree and removes what it no longer produces.
+func (run *pipeline) persist() (string, error) {
 	if _, err := writer.Write(run.settings.Out, run.result.Files); err != nil {
 		return "", err
 	}
+
+	removed, err := writer.Prune(run.settings.Out, run.result.Files)
+	if err != nil {
+		return "", err
+	}
+
+	run.removed = removed
 
 	return fmt.Sprintf("Wrote %s to %s", count(len(run.result.Files), "file"), run.settings.Out), nil
 }

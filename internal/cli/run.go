@@ -35,16 +35,7 @@ func Run(arguments []string, standardOutput, standardError io.Writer, version st
 		return exitSuccess
 	}
 
-	theme := ui.ForWriter(standardOutput)
-	environment := environment{
-		standardOutput: standardOutput,
-		theme:          theme,
-		interactive:    !parsed.yes && ui.IsTerminal(os.Stdin) && ui.IsTerminal(standardOutput),
-		version:        version,
-		ask: func(suggested config.Config) (config.Config, error) {
-			return ask.Run(standardOutput, theme, suggested)
-		},
-	}
+	environment := newEnvironment(parsed, standardOutput, version)
 
 	if err := execute(context.Background(), parsed.overrides, environment); err != nil {
 		if ask.Aborted(err) {
@@ -59,4 +50,28 @@ func Run(arguments []string, standardOutput, standardError io.Writer, version st
 	}
 
 	return exitSuccess
+}
+
+func newEnvironment(parsed parsedFlags, standardOutput io.Writer, version string) environment {
+	runMode := modeGenerate
+	if parsed.check {
+		runMode = modeCheck
+	}
+
+	if parsed.watch {
+		runMode = modeWatch
+	}
+
+	theme := ui.ForWriter(standardOutput)
+
+	return environment{
+		standardOutput: standardOutput,
+		theme:          theme,
+		interactive:    !parsed.yes && !parsed.check && ui.IsTerminal(os.Stdin) && ui.IsTerminal(standardOutput),
+		mode:           runMode,
+		version:        version,
+		ask: func(suggested config.Config) (config.Config, error) {
+			return ask.Run(standardOutput, theme, suggested)
+		},
+	}
 }

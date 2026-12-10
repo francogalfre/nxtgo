@@ -14,10 +14,19 @@ import (
 
 const projectRoot = "."
 
+type mode int
+
+const (
+	modeGenerate mode = iota
+	modeCheck
+	modeWatch
+)
+
 type environment struct {
 	standardOutput io.Writer
 	theme          ui.Theme
 	interactive    bool
+	mode           mode
 	version        string
 	ask            func(config.Config) (config.Config, error)
 }
@@ -27,6 +36,14 @@ func execute(ctx context.Context, overrides config.Overrides, env environment) e
 	settings, epilogue, err := settle(overrides, env)
 	if err != nil {
 		return err
+	}
+
+	switch env.mode {
+	case modeCheck:
+		return check(ctx, settings, env)
+	case modeWatch:
+		return watchGenerated(ctx, settings, env)
+	case modeGenerate:
 	}
 
 	if err := generate(ctx, settings, env); err != nil {

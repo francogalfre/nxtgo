@@ -15,6 +15,7 @@ type Counts struct {
 	Types   int
 	Output  string
 	Zod     bool
+	Removed int
 	Elapsed time.Duration
 }
 
@@ -24,8 +25,13 @@ func Render(theme ui.Theme, counts Counts, width int) string {
 		{Label: "Types", Value: fmt.Sprint(counts.Types)},
 		{Label: "Output", Value: counts.Output},
 		{Label: "Zod", Value: yesOrNo(counts.Zod)},
-		{Label: "Time", Value: fmt.Sprintf("%.1fs", counts.Elapsed.Seconds())},
 	}
+
+	if counts.Removed > 0 {
+		rows = append(rows, box.Row{Label: "Removed", Value: fmt.Sprint(counts.Removed)})
+	}
+
+	rows = append(rows, box.Row{Label: "Time", Value: fmt.Sprintf("%.1fs", counts.Elapsed.Seconds())})
 
 	return box.Render(theme, rows, width)
 }
