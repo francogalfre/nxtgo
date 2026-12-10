@@ -3,6 +3,8 @@ package main
 
 import (
 	"os"
+	"runtime/debug"
+	"strings"
 
 	"github.com/francogalfre/nxtgo/internal/commands"
 )
@@ -11,5 +13,19 @@ import (
 var version = "dev"
 
 func main() {
-	os.Exit(commands.Run(os.Args[1:], os.Stdout, os.Stderr, version))
+	os.Exit(commands.Run(os.Args[1:], os.Stdout, os.Stderr, releaseVersion()))
+}
+
+// releaseVersion is the ldflags version, or the module version for go install builds.
+func releaseVersion() string {
+	if version != "dev" {
+		return version
+	}
+
+	info, ok := debug.ReadBuildInfo()
+	if !ok || info.Main.Version == "" || info.Main.Version == "(devel)" {
+		return version
+	}
+
+	return strings.TrimPrefix(info.Main.Version, "v")
 }

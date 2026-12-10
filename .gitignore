@@ -38,3 +38,7 @@ tmp
 testdata/next/.next
 testdata/next/next-env.d.ts
 testdata/next/AGENTS.md
+
+# Release binaries and the README copy for the npm packages
+npm/platforms/*/bin/
+npm/nxtgo/README.md
