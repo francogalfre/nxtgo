@@ -1,0 +1,37 @@
+---
+import Container from "./ui/Container.astro";
+import Logo from "./ui/Logo.astro";
+import { site } from "../data/site";
+---
+
+<footer class="border-t border-border">
+  <Container class="py-12">
+    <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+      <Logo />
+      <div class="flex items-center gap-6">
+        <a
+          href={site.github}
+          target="_blank"
+          rel="noreferrer"
+          class="text-sm text-muted transition-colors hover:text-foreground"
+        >
+          GitHub
+        </a>
+        <a
+          href="https://nextjs.org/docs/app/api-reference/file-conventions/route-go"
+          target="_blank"
+          rel="noreferrer"
+          class="text-sm text-muted transition-colors hover:text-foreground"
+        >
+          route.go docs
+        </a>
+      </div>
+    </div>
+    <div class="mt-10 flex flex-col items-start justify-between gap-4 border-t border-border pt-8 sm:flex-row sm:items-center">
+      <span class="text-sm text-faint">MIT licensed · No runtime dependency</span>
+      <code class="font-mono text-sm text-muted">
+        <span class="text-faint select-none">$</span> {site.install}
+      </code>
+    </div>
+  </Container>
+</footer>

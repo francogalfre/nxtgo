@@ -22,12 +22,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: tools/go.mod
-      - run: make check-format
-      - run: make vet
-      - run: make lint
-      - run: make check-style
-      - run: go test ./internal/loader/program -run TestLoad30 -v
+          go-version-file: apps/cli/tools/go.mod
+      - run: make -C apps/cli check-format
+      - run: make -C apps/cli vet
+      - run: make -C apps/cli lint
+      - run: make -C apps/cli check-style
+      - run: go -C apps/cli test ./internal/loader/program -run TestLoad30 -v
 
   test:
     strategy:
@@ -41,5 +41,5 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
-      - run: go test -race ./...
+          go-version-file: apps/cli/go.mod
+      - run: go -C apps/cli test -race ./...

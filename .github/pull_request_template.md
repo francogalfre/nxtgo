@@ -8,4 +8,4 @@
 
 ## Summary
 
-<!-- The result a reviewer should expect and how to check it, for example make check. -->
+<!-- The result a reviewer should expect and how to check it, for example make -C apps/cli check. -->

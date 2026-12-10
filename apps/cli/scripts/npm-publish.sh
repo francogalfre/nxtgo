@@ -20,6 +20,7 @@ if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
 fi
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 
 # platform package, goreleaser dist folder prefix, binary name
 targets=(
@@ -58,7 +59,7 @@ for target in "${targets[@]}"; do
 done
 
 set_version "$root/npm/nxtgo/package.json"
-cp "$root/README.md" "$root/npm/nxtgo/README.md"
+cp "$repo_root/README.md" "$root/npm/nxtgo/README.md"
 
 publish_package() {
   local directory="$1" name

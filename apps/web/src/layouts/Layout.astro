@@ -1,0 +1,55 @@
+---
+import "@fontsource-variable/instrument-sans";
+import "@fontsource-variable/geist-mono";
+import "../styles/global.css";
+import Nav from "../components/Nav.astro";
+import Footer from "../components/Footer.astro";
+import { site } from "../data/site";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{site.title}</title>
+    <meta name="description" content={site.description} />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script is:inline>
+      document.documentElement.classList.add("js");
+    </script>
+  </head>
+  <body class="bg-background font-sans text-foreground">
+    <Nav />
+    <main>
+      <slot />
+    </main>
+    <Footer />
+
+    <script>
+      import { setupMotion } from "../lib/motion";
+
+      setupMotion();
+
+      document.addEventListener("click", async (event) => {
+        const target = event.target.closest("[data-copy]");
+        if (!target) return;
+        const value = target.getAttribute("data-copy") ?? "";
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch {
+          return;
+        }
+        target.dataset.copied = "true";
+        const label = target.querySelector("[data-copy-label]");
+        if (label) label.textContent = "Copied";
+        window.setTimeout(() => {
+          delete target.dataset.copied;
+          if (label) label.textContent = "Copy";
+        }, 2000);
+      });
+    </script>
+  </body>
+</html>

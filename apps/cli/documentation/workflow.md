@@ -12,7 +12,7 @@ How to run, check, and ship a change. Architecture lives in [engineering.md](./e
 
 ## Commands
 
-Run from the repo root.
+Run from `apps/cli/` (or `make -C apps/cli <target>` from the root).
 
 | command | what it does |
 | --- | --- |
@@ -69,7 +69,7 @@ Run lefthook only through `make setup` or `bin/lefthook`, never through `go tool
 
 Before reporting a change as done:
 
-1. `make check` passes from the root.
+1. `make check` passes from `apps/cli/`.
 2. The rules in [code.md](./code.md) that the linter cannot see hold.
 3. Documentation is updated in the same pull request.
 4. Anything not verified is stated explicitly.

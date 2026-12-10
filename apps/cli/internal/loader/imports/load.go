@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"go/token"
+	"os"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -22,6 +23,9 @@ func Load(
 ) (map[string]*packages.Package, error) {
 	config := &packages.Config{
 		Context: ctx, Mode: loadMode, Dir: directory, Fset: fileSet,
+		// Workspaces are unsupported: load the target module in isolation so an
+		// enclosing go.work (ours or the user's) never leaks into analysis.
+		Env:       append(os.Environ(), "GOWORK=off"),
 		ParseFile: parseFileWithoutOutsideBodies(directory),
 	}
 

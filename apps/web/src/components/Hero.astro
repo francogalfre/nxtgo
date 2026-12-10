@@ -1,0 +1,87 @@
+---
+import Button from "./ui/Button.astro";
+import CopyButton from "./ui/CopyButton.astro";
+import { site } from "../data/site";
+---
+
+<section class="relative flex min-h-screen flex-col">
+  <div class="flex flex-1 flex-col items-center justify-center px-6 pt-16 text-center">
+    <h1
+      class="max-w-4xl text-5xl font-semibold leading-[1.05] tracking-tight text-foreground sm:text-6xl md:text-7xl"
+      data-hero-item
+    >
+      Write routes in Go.
+      <br />
+      Ship <span class="text-accent">typed</span> TypeScript.
+    </h1>
+
+    <p
+      class="mt-6 max-w-xl text-lg leading-relaxed text-muted"
+      data-hero-item
+    >
+      nxtgo reads your <code class="font-mono text-[0.9em] text-foreground"
+        >route.go</code
+      > handlers and generates a typed client and optional Zod schemas. One
+      command, no annotations, no runtime package.
+    </p>
+
+    <div
+      class="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
+      data-hero-item
+    >
+      <div
+        id="install"
+        class="flex h-11 w-full items-center justify-between gap-3 rounded-full border border-border-strong bg-background pl-5 pr-1.5 shadow-sm sm:w-auto"
+      >
+        <span class="font-mono text-sm text-foreground">
+          <span class="text-faint select-none">$</span> {site.install}
+        </span>
+        <span class="inline-flex h-8 items-center rounded-full border border-border bg-elevated">
+          <CopyButton value={site.install} class="px-3" />
+        </span>
+      </div>
+
+      <Button href={site.github} variant="secondary" external size="md">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path
+            fill-rule="evenodd"
+            clip-rule="evenodd"
+            d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path>
+        </svg>
+        GitHub
+      </Button>
+    </div>
+  </div>
+
+  <div class="pb-10 text-center" data-hero-item>
+    <p class="text-xs font-medium uppercase tracking-widest text-faint">
+      Built for
+    </p>
+    <div class="mt-5 flex items-center justify-center gap-10">
+      <span class="flex items-center gap-2.5 opacity-70">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z" fill="#09090b"></path>
+          <path
+            d="M16.25 6.5h-3l-4.6 7.4V6.5H5.5v11h3l4.6-7.4v7.4h3.15v-11z"
+            fill="#ffffff"></path>
+        </svg>
+        <span class="text-sm font-semibold tracking-tight text-muted">Next.js</span>
+      </span>
+      <span class="flex items-center gap-2.5 opacity-70">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z" fill="#00ADD8"></path>
+          <text
+            x="12"
+            y="16.5"
+            text-anchor="middle"
+            font-family="Instrument Sans Variable, sans-serif"
+            font-weight="700"
+            font-size="11"
+            fill="#ffffff">Go</text
+          >
+        </svg>
+        <span class="text-sm font-semibold tracking-tight text-muted">Go</span>
+      </span>
+    </div>
+  </div>
+</section>

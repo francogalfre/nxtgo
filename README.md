@@ -200,7 +200,12 @@ export TURBOPACK_GO=/snap/go/current/bin/go
 
 ## Documentation
 
-All project documentation lives in [documentation/](./documentation/). See [CONTRIBUTING.md](./CONTRIBUTING.md) to contribute.
+All project documentation lives in [documentation/](./apps/cli/documentation/). See [CONTRIBUTING.md](./CONTRIBUTING.md) to contribute.
+
+## Repository
+
+- [`apps/cli/`](./apps/cli/): the nxtgo CLI (Go).
+- [`apps/web/`](./apps/web/): the landing page (Astro).
 
 ## License
 

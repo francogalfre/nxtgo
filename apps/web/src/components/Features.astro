@@ -1,0 +1,33 @@
+---
+import Container from "./ui/Container.astro";
+import { features } from "../data/site";
+---
+
+<section id="features" class="border-t border-border py-24 sm:py-32">
+  <Container>
+    <div class="mx-auto max-w-2xl text-center" data-reveal>
+      <h2
+        class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl md:text-5xl"
+      >
+        Everything your routes need, nothing you have to write.
+      </h2>
+    </div>
+
+    <div
+      class="mx-auto mt-16 grid max-w-4xl grid-cols-1 gap-x-14 gap-y-12 sm:grid-cols-2"
+    >
+      {
+        features.map((feature, index) => (
+          <div data-reveal style={`--reveal-delay:${(index % 2) * 90}ms`}>
+            <h3 class="text-base font-semibold tracking-tight text-foreground">
+              {feature.title}
+            </h3>
+            <p class="mt-2 text-[15px] leading-relaxed text-muted">
+              {feature.description}
+            </p>
+          </div>
+        ))
+      }
+    </div>
+  </Container>
+</section>
