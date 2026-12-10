@@ -1,5 +1,6 @@
 # Build outputs
-bin/
+/bin/
+npm/platforms/*/bin/
 dist/
 *.exe
 
