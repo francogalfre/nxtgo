@@ -9,8 +9,8 @@ The CLI is written entirely in Go, because `go/parser`, `go/types`, and `go/pack
 The data flow is linear, and each stage lives in its own package:
 
 ```
-discover → load → analyze → ir → jsonsem → gen/ts + gen/zod → writer
-  routes     types    handlers   model   JSON rules   generators     disk
+discovery → loader → analyzer → semantics → generators → filesystem
+  routes      types    handlers   JSON rules   ts + zod     writer
 ```
 
 ## Repository layout
@@ -21,27 +21,48 @@ Every folder is one lowercase word, because Go package names are. Each package i
 nxtgo/
 ├── cmd/nxtgo/main.go        # only parses commands and delegates to internal/
 ├── internal/
-│   ├── cli/                 # command wiring, flags, version
-│   ├── config/              # "nxtgo" key in package.json, and flags
-│   ├── wizard/              # interactive questions
-│   ├── discover/            # shared types: Route, Param, Warning
+│   ├── commands/            # command wiring, flags, version
+│   ├── configuration/       # "nxtgo" key in package.json: the Config type and defaults
+│   │   ├── packagejson/     # reads and edits the key as text
+│   │   └── questions/       # first-run questions and detected defaults
+│   ├── discovery/           # shared types: Route, Param, Warning
 │   │   ├── routes/          # orchestration: app folder, walking, building routes
 │   │   ├── segments/        # folder segments to output path and params, layout checks
 │   │   └── gofiles/         # Go file selection and build constraints
-│   ├── load/                # shared types: Program, Route, Handler, Warning
+│   ├── loader/              # shared types: Program, Route, Handler, Warning
 │   │   ├── program/         # orchestration: Load
 │   │   ├── module/          # go.mod scanner
 │   │   ├── parse/           # parsing route files, import paths
 │   │   ├── imports/         # go/packages call, body stripping, package errors, importer
 │   │   ├── check/           # type-checking, ParamValues stub
 │   │   └── handlers/        # handler detection, signatures, variable warnings
-│   ├── analyze/             # decode, encode, helpers, map literals, params, query
-│   ├── ir/                  # neutral model: routes, methods, types
-│   ├── jsonsem/             # encoding/json rules to TypeScript
-│   ├── gen/ts/              # type generator
-│   ├── gen/zod/             # schema generator
-│   ├── watch/               # fsnotify
-│   └── report/              # summary and warnings
+│   ├── analyzer/            # shared types for what a route receives and returns
+│   │   ├── routes/          # orchestration: analyze every route
+│   │   ├── body/            # request body decoding
+│   │   ├── response/        # response writes, status and content type
+│   │   ├── params/          # path params
+│   │   ├── query/           # query string reads
+│   │   ├── literal/         # map and slice literals
+│   │   └── flow/            # helper calls and variable flow
+│   ├── semantics/           # neutral type model, and encoding/json rules to TypeScript
+│   │   ├── convert/         # Go types to the model
+│   │   ├── fields/          # struct field names and omission
+│   │   ├── known/           # well-known library types
+│   │   └── tags/            # json and validate tags
+│   ├── generators/          # shared types for generation
+│   │   ├── tree/            # orchestration: the output file tree
+│   │   ├── typescript/      # type renderer
+│   │   └── zod/             # schema generator (checks, render, schema)
+│   ├── filesystem/
+│   │   ├── writer/          # writes the tree, removes stale generated files, compares
+│   │   └── watcher/         # fsnotify, debounce
+│   └── terminal/            # palette, styles and text wrapping
+│       ├── box/             # boxed text
+│       ├── field/           # prompts
+│       ├── mark/            # logo
+│       ├── step/            # spinner and steps
+│       ├── summary/         # run summary
+│       └── warnings/        # warning list
 ├── testdata/go/             # handler corpus and expected .ts files (golden)
 ├── testdata/next/           # example Next.js app with route.go
 ├── npm/                     # wrapper package and per-platform binaries
@@ -82,14 +103,15 @@ Dev tools are pinned in `tools/go.mod` and run with `go tool -modfile=tools/go.m
 - 2026-12-08: First runtime dependency is `golang.org/x/tools` (for `go/packages`), pinned to v0.42.0 with `x/sync` v0.19.0 and `x/mod` v0.33.0, the newest releases that still allow `go 1.24.0` in `go.mod`. Upgrading them must not raise the Go floor.
 - 2026-12-08: The loader type-checks route folders under the synthetic path `<module>/.nxtgo/route/<output path>` and injects a `ParamValues` stub, because route folders are not valid import paths and Next generates that helper at build time.
 - 2026-12-08: Packages outside the user's module are parsed without function bodies (`packages.Config.ParseFile`); type errors caused only by the missing bodies are filtered. Packages inside the module keep full syntax so the analyzer can follow helpers.
-- 2026-12-08: Each package is split into subfolders by concern: the parent holds the shared types and imports no subfolder, each subfolder is a package named after what it does and imports the parent, and orchestration lives in its own subfolder (`discover/routes`, `load/program`). Blank-line spacing is enforced by the `wsl_v5` linter. Comments are rare: one short line only where the name does not explain the code.
-- 2026-12-08: The CLI look and feel uses the Charm stack: `charmbracelet/bubbletea` and `bubbles` for prompts (one small program per question, in `internal/ui/field`), `charmbracelet/lipgloss` for colors, the block logo and the summary. All styling lives in `internal/ui` (palette, logo, components); no other package styles output directly.
+- 2026-12-08: Each package is split into subfolders by concern: the parent holds the shared types and imports no subfolder, each subfolder is a package named after what it does and imports the parent, and orchestration lives in its own subfolder (`discovery/routes`, `loader/program`). Blank-line spacing is enforced by the `wsl_v5` linter. Comments are rare: one short line only where the name does not explain the code.
+- 2026-12-08: The CLI look and feel uses the Charm stack: `charmbracelet/bubbletea` and `bubbles` for prompts (one small program per question, in `internal/terminal/field`), `charmbracelet/lipgloss` for colors, the block logo and the summary. All styling lives in `internal/terminal` (palette, logo, components); no other package styles output directly.
 - 2026-12-08: The analyzer never guesses. A reassigned variable, an unbound type parameter, a `w.Write` without a known Content-Type, a status that is not constant or differs between paths, and a call that receives `w` or `r` but cannot be followed all produce `unknown` or no entry plus a warning with file, method, reason and hint.
 - 2026-12-08: The JSON semantics test overrides the requirements table. When they disagree, the table is corrected, never the other way.
 - 2026-12-08: Charm versions on `go 1.24.0`: `charmbracelet/bubbletea` v1.3.6 and `charmbracelet/lipgloss` v1.1.1 (the newest releases whose `go.mod` allows 1.24). They leave `x/tools` v0.42.0, `x/sync` v0.19.0 and `x/mod` v0.33.0 untouched. Moving to huh v2 or bubbletea v2 needs a new decision.
 - 2026-12-08: The `"nxtgo"` key of `package.json` holds `in` (the routes folder, such as `app` or `src/app`), `out`, `zod`, `scope` (`routes` or `all`) and `scripts`. It is edited as text so the rest of the file keeps its bytes, key order and indentation. With `scripts` on, `predev` and `prebuild` are set to `nxtgo --yes`; an existing script with other content is kept and reported. Flags override saved answers, which override detected defaults.
 - 2026-12-08: `charmbracelet/huh` was dropped. It cannot render the clack layout (gutter, collapsed answers, inline yes or no) without fighting its form padding, so prompts are small bubbletea models. The logo animation and the spinner use plain escape codes and are off without a terminal, with colors off, or when `CI` is set.
-- 2026-12-08: The CLI never uses Bubble Tea or adaptive colors. Bubble Tea queries the terminal background in an `init`, which blocks up to 5 seconds on terminals that do not answer. Prompts read the raw terminal in `internal/ui/field` and the palette uses fixed colors, so nothing asks the terminal anything. One accent (emerald), yellow for warnings, red for errors.
+- 2026-12-08: The CLI never uses Bubble Tea or adaptive colors. Bubble Tea queries the terminal background in an `init`, which blocks up to 5 seconds on terminals that do not answer. Prompts read the raw terminal in `internal/terminal/field` and the palette uses fixed colors, so nothing asks the terminal anything. One accent (emerald), yellow for warnings, red for errors.
 - 2026-12-08: Scope `all` generates every exported non-interface named type of the module packages the routes import, into `shared/<package>.ts`.
 - 2026-12-08: Zod schemas are written only for what a request carries (params, query, body) and the types the body reaches. The Zod major version comes from the range in `package.json` (3 or 4, default 4). A recursive generic type has no schema: it is `z.unknown()` with a warning, because a schema function cannot be annotated with its own type. A `validate` tag nxtgo cannot express keeps the base schema, adds a comment and a warning, and `dive` stops all later tags of that field. The corpus turns schemas on per case with a `zod` marker file (empty for Zod 4, `3` for Zod 3), so the TypeScript goldens stay independent of Zod.
 - 2026-12-09: `--watch` uses `github.com/fsnotify/fsnotify` v1.9.0 (the standard Go file watcher; it works on Linux, macOS and Windows and keeps `go 1.24.0`). `--check` and the stale file cleanup treat a file as generated only when its first line is the nxtgo header, so nothing else in the output folder is ever read as stale or deleted.
+- 2026-12-09: internal/ uses nine top-level packages named as long nouns (commands, configuration, discovery, loader, analyzer, semantics, generators, filesystem, terminal). Subfolders keep the split by concern.

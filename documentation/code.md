@@ -13,7 +13,7 @@ The goal: a stranger can read the whole CLI in an afternoon. Long explicit names
 
 - **Each package is split into subfolders by concern**, like the folders of a TypeScript project. The parent folder holds what the whole package shares (types, constants, small pure helpers) and imports none of its subfolders.
 - **Each subfolder is a package named after what it does**: one lowercase word, such as `segments`, `gofiles`, `imports`. Never `helpers`, `utils`, `common`, `controllers` or `misc`. A subfolder imports the parent for the shared pieces.
-- **Orchestration lives in its own subfolder** (`discover/routes`, `load/program`) and calls the other subfolders. Callers import that subfolder.
+- **Orchestration lives in its own subfolder** (`discovery/routes`, `loader/program`) and calls the other subfolders. Callers import that subfolder.
 - Go forbids import cycles, so a subfolder never imports its parent's subfolders back: it never imports a sibling that imports it.
 - Split a package once it has more than about four source files or mixes concerns.
 - **Files are lowercase, named after what they do**: `decode.go`, `known.go`. Use an underscore only where Go demands it (`_test.go`).

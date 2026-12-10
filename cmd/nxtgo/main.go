@@ -4,12 +4,12 @@ package main
 import (
 	"os"
 
-	"github.com/francogalfre/nxtgo/internal/cli"
+	"github.com/francogalfre/nxtgo/internal/commands"
 )
 
 // version is overridden at release time with -ldflags "-X main.version=...".
 var version = "dev"
 
 func main() {
-	os.Exit(cli.Run(os.Args[1:], os.Stdout, os.Stderr, version))
+	os.Exit(commands.Run(os.Args[1:], os.Stdout, os.Stderr, version))
 }

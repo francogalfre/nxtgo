@@ -1,0 +1,65 @@
+// Package analyzer holds the types every analysis step shares.
+package analyzer
+
+import (
+	"go/token"
+	"go/types"
+
+	"github.com/francogalfre/nxtgo/internal/loader"
+)
+
+type Kind int
+
+const (
+	KindJSON Kind = iota
+	KindText
+	KindBinary
+	// KindNone is a response without a body, such as a redirect.
+	KindNone
+)
+
+func (kind Kind) String() string {
+	return [...]string{"JSON", "Text", "Binary", "None"}[kind]
+}
+
+type Field struct {
+	Name  string
+	Value Value
+}
+
+type Value struct {
+	// Type is the static type at the call site; nil means unknown.
+	Type types.Type
+	// NonNil marks a composite literal, so a slice or map is never null.
+	NonNil bool
+	// Fields is set for a map[string]any literal, sorted by key.
+	Fields []Field
+}
+
+type Response struct {
+	// Status 0 is the implicit 200.
+	Status int
+	Kind   Kind
+	Value  Value
+}
+
+type Method struct {
+	Name      string
+	Body      *Value
+	Responses []Response
+	// Query is sorted and unique.
+	Query []string
+}
+
+type Warning struct {
+	Position token.Position
+	Method   string
+	Message  string
+	Hint     string
+}
+
+type Route struct {
+	Route    *loader.Route
+	Methods  []Method
+	Warnings []Warning
+}
