@@ -27,3 +27,23 @@ Minimum platforms: macOS arm64 and x64, Linux x64 and arm64, Windows x64.
 - Version `0.x` until `route.go` stops being experimental in Next.js.
 - Strict semver for the output format: changing the names of generated types is a breaking change.
 - A `CHANGELOG.md` generated from the conventional commits.
+
+## Repository layout
+
+```
+npm/
+├── nxtgo/                  # wrapper: package.json, bin/nxtgo.js, README.md (copied from the root at publish time)
+└── platforms/
+    └── nxtgo-<os>-<arch>/  # package.json with os and cpu; bin/ is filled at publish time and ignored by git
+```
+
+`bin/nxtgo.js` resolves `nxtgo-<platform>-<arch>/bin/nxtgo[.exe]`, runs it with inherited stdio, and forwards the exit code and signals. Without a matching package it prints the package name and the `go install` fallback. Package versions in the repository are `0.0.0`; `scripts/npm-publish.sh <version> <dist> [--dry-run]` sets them.
+
+## Release steps
+
+Run by Franco, never by the agent:
+
+1. Reserve the name: `npm login`, then publish `0.0.1` of `nxtgo` (see The name).
+2. Create an npm automation token and add it as the `NPM_TOKEN` secret of the GitHub repository.
+3. Merge to `main` with `CHANGELOG.md` up to date.
+4. Tag `v0.1.0` and push the tag (`git tag v0.1.0`, then `git push origin v0.1.0`). The release workflow builds, creates the GitHub release and publishes to npm.
