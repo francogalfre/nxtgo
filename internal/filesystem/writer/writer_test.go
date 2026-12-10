@@ -9,7 +9,7 @@ import (
 
 func TestWriteSkipsUnchangedFiles(t *testing.T) {
 	directory := t.TempDir()
-	files := map[string][]byte{"api/route.ts": []byte("a\n"), "shared/models.ts": []byte("b\n")}
+	files := map[string][]byte{"api/route.ts": []byte(generatedHeader + "\na\n"), "shared/models.ts": []byte(generatedHeader + "\nb\n")}
 
 	changed, err := Write(directory, files)
 	if err != nil || changed != 2 {
@@ -23,7 +23,7 @@ func TestWriteSkipsUnchangedFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	files["shared/models.ts"] = []byte("c\n")
+	files["shared/models.ts"] = []byte(generatedHeader + "\nc\n")
 
 	changed, err = Write(directory, files)
 	if err != nil || changed != 1 {

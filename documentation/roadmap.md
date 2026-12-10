@@ -21,9 +21,8 @@ Eight milestones, M0 through M7. Each ends with a verifiable acceptance criterio
 
 ## Out of scope for v1
 
-Version 1 does one thing: Go to TypeScript and Zod for Next.js routes.
+Version 1 does one thing: Go to TypeScript and Zod for Next.js routes, with a typed fetch client in the generated file and no runtime package.
 
-- **Typed client:** a generated `api.notes.get()` function. The natural v2, as a self-contained generated file with no runtime package.
 - **Server Actions that call Go:** generating `'use server'` actions with the types ready.
 - **Routers other than `net/http`:** chi, gin, echo, fiber. `route.go` uses `net/http`, so v1 does too.
 - **OpenAPI output.**

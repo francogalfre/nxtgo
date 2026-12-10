@@ -12,16 +12,13 @@ import (
 
 // Write returns how many files it created or changed; use Prune for stale ones.
 func Write(outputDirectory string, files map[string][]byte) (int, error) {
-	paths := make([]string, 0, len(files))
-	for path := range files {
-		paths = append(paths, path)
+	if err := refuseHandwritten(outputDirectory, files); err != nil {
+		return 0, err
 	}
-
-	sort.Strings(paths)
 
 	changed := 0
 
-	for _, path := range paths {
+	for _, path := range sortedPaths(files) {
 		target := filepath.Join(outputDirectory, filepath.FromSlash(path))
 
 		//nolint:gosec // the path is the output folder the user chose
@@ -41,6 +38,17 @@ func Write(outputDirectory string, files map[string][]byte) (int, error) {
 	}
 
 	return changed, nil
+}
+
+func sortedPaths(files map[string][]byte) []string {
+	paths := make([]string, 0, len(files))
+	for path := range files {
+		paths = append(paths, path)
+	}
+
+	sort.Strings(paths)
+
+	return paths
 }
 
 // writeAtomically writes a temp file next to the target and renames it, so readers never see half a file.

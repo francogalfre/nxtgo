@@ -25,6 +25,7 @@ var simple = map[semantics.Kind]string{
 	semantics.KindNumber:  "z.number()",
 	semantics.KindBoolean: "z.boolean()",
 	semantics.KindNull:    "z.null()",
+	semantics.KindBlob:    "z.instanceof(Blob)",
 }
 
 // Expression writes the schema of a type; depth is the indentation of the line it starts on.

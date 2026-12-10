@@ -17,7 +17,7 @@ func (converter *Converter) basic(basic *types.Basic, at site) semantics.Type {
 		return semantics.Type{Kind: semantics.KindBoolean}
 	case info&(types.IsInteger|types.IsFloat) != 0:
 		if basic.Kind() == types.Int64 || basic.Kind() == types.Uint64 {
-			converter.warnPrecision(basic, at)
+			converter.warnPrecision(basic.Name(), `add the ",string" tag to send it as a string, or keep the value below 2^53`, at)
 		}
 
 		return semantics.Type{Kind: semantics.KindNumber}
@@ -28,11 +28,22 @@ func (converter *Converter) basic(basic *types.Basic, at site) semantics.Type {
 	return semantics.Type{Kind: semantics.KindUnknown}
 }
 
-func (converter *Converter) warnPrecision(basic *types.Basic, at site) {
+func (converter *Converter) warnPrecision(typeName string, hint string, at site) {
 	converter.warn(semantics.Warning{
-		Message: describe(at) + " is a number but " + basic.Name() + " can lose precision above 2^53",
-		Hint:    `add the ",string" tag to send it as a string, or keep the value below 2^53`,
+		Message: describe(at) + " is a number but " + typeName + " can lose precision above 2^53",
+		Hint:    hint,
 	})
+}
+
+// pointee converts what a pointer points at. big.Int marshals as a number only through a pointer.
+func (converter *Converter) pointee(element types.Type, at site) semantics.Type {
+	if !known.IsBigInt(element) {
+		return converter.convert(element, at)
+	}
+
+	converter.warnPrecision("big.Int", "send it as a string with its String method, or keep the value below 2^53", at)
+
+	return semantics.Type{Kind: semantics.KindNumber}
 }
 
 func (converter *Converter) slice(slice *types.Slice, at site) semantics.Type {

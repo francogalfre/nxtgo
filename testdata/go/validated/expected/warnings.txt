@@ -4,5 +4,5 @@ app/api/orders/route.go:42: unsupported validate tag "min=1" on field tags of Cr
   the schema keeps the type and skips this check; add it by hand if you need it
 app/api/orders/route.go:43: unsupported validate tag "eqfield=Note" on field confirm of CreateOrderRequest
   the schema keeps the type and skips this check; add it by hand if you need it
-api/orders/route.zod.ts: the recursive generic type Tree cannot be a schema
+api.zod.ts: the recursive generic type Tree cannot be a schema
   it is validated as unknown; write its schema by hand

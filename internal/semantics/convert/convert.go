@@ -47,7 +47,7 @@ func (converter *Converter) convert(goType types.Type, at site) semantics.Type {
 	case *types.Named:
 		return converter.named(typed, at)
 	case *types.Pointer:
-		return semantics.Nullable(converter.convert(typed.Elem(), at))
+		return semantics.Nullable(converter.pointee(typed.Elem(), at))
 	case *types.Slice:
 		return converter.slice(typed, at)
 	case *types.Array:

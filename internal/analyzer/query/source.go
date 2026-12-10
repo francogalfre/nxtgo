@@ -7,10 +7,19 @@ import (
 	"github.com/francogalfre/nxtgo/internal/analyzer/flow"
 )
 
-// sourceOf says whether expr yields the query values (isSource) and whether Get, Has or an index can read them (recognizable).
-func sourceOf(frame *flow.Frame, expr ast.Expr) (recognizable bool, isSource bool) {
+type sourceKind int
+
+const (
+	notSource sourceKind = iota
+	querySource
+	fieldSource
+	fileSource
+)
+
+// sourceOf says what expr yields the values of, and whether Get, Has or an index can read them (recognizable).
+func sourceOf(frame *flow.Frame, expr ast.Expr, hasForm bool) (kind sourceKind, recognizable bool) {
 	if identifier, ok := expr.(*ast.Ident); ok && frame.Info.Uses[identifier] == nil {
-		return false, false
+		return notSource, false
 	}
 
 	tracedFrame, traced := frame.Trace(expr)
@@ -18,17 +27,35 @@ func sourceOf(frame *flow.Frame, expr ast.Expr) (recognizable bool, isSource boo
 	switch typed := traced.(type) {
 	case *ast.CallExpr:
 		function := tracedFrame.Callee(typed)
-		isQuery := function != nil && function.Name() == "Query" && function.Pkg() != nil && function.Pkg().Path() == "net/url"
-
-		return isQuery, isQuery
-	case *ast.SelectorExpr:
-		switch {
-		case typed.Sel.Name == "Form" && analyzer.IsNamed(tracedFrame.Info.TypeOf(typed.X), "net/http", "Request"):
-			return true, true
-		case typed.Sel.Name == "RawQuery" && analyzer.IsNamed(tracedFrame.Info.TypeOf(typed.X), "net/url", "URL"):
-			return false, true
+		if function != nil && function.Name() == "Query" && function.Pkg() != nil && function.Pkg().Path() == "net/url" {
+			return querySource, true
 		}
+	case *ast.SelectorExpr:
+		return fieldOf(tracedFrame, typed, hasForm)
 	}
 
-	return false, false
+	return notSource, false
+}
+
+// fieldOf recognizes r.Form, r.PostForm, the maps of r.MultipartForm and r.URL.RawQuery.
+func fieldOf(frame *flow.Frame, selector *ast.SelectorExpr, hasForm bool) (sourceKind, bool) {
+	owner := frame.Info.TypeOf(selector.X)
+	name := selector.Sel.Name
+	isRequest := analyzer.IsNamed(owner, "net/http", "Request")
+	isMultipart := analyzer.IsNamed(owner, "mime/multipart", "Form")
+
+	switch {
+	case name == "RawQuery" && analyzer.IsNamed(owner, "net/url", "URL"):
+		return querySource, false
+	case name == "Form" && isRequest && !hasForm:
+		return querySource, true
+	case !hasForm:
+		return notSource, false
+	case isRequest && (name == "Form" || name == "PostForm"), isMultipart && name == "Value":
+		return fieldSource, true
+	case isMultipart && name == "File":
+		return fileSource, true
+	}
+
+	return notSource, false
 }

@@ -81,6 +81,6 @@ What makes nxtgo different, and what the product must deliver to sustain it:
 4. **Zod included:** schemas from the `validate` tags already present in the Go code.
 5. **Correct JSON semantics:** `null`, `omitempty`, `int64`, enums, generics.
 6. **Never silently wrong:** if it cannot infer a type, it emits `unknown` and reports exactly where and why.
-7. **Organized output:** one file per route, mirroring `app/`, with shared types generated once.
+7. **One import:** every type and a typed fetch client in a single generated file.
 
 Competitive risk: Vercel could build this into Next. The lasting differentiator is the quality of the analysis and the one-command experience, not just "generate types".

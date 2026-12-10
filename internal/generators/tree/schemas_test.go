@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/francogalfre/nxtgo/internal/filesystem/writer"
 	"github.com/francogalfre/nxtgo/internal/generators/zod"
 )
 
@@ -49,11 +48,7 @@ func checkSchemas(t *testing.T, major string, version zod.Version) {
 	}
 
 	directory := t.TempDir()
-	run(t, directory, npm, "init", "-y", "--silent")
-
-	if output, err := command(directory, npm, "install", "--no-audit", "--no-fund", "--silent", "zod@"+major, "typescript@5").CombinedOutput(); err != nil {
-		t.Skipf("cannot install zod@%s, probably offline: %v\n%s", major, err, output)
-	}
+	installPackages(t, directory, npm, "zod@"+major, "typescript@5")
 
 	paths := writeCorpus(t, directory, version)
 
@@ -63,14 +58,7 @@ func checkSchemas(t *testing.T, major string, version zod.Version) {
 	}
 	run(t, directory, filepath.Join(directory, "node_modules", ".bin", "tsc"), append(arguments, paths...)...)
 
-	script, err := os.ReadFile(filepath.Join(corpusRoot(), "validated", "runtime.cjs"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if err := os.WriteFile(filepath.Join(directory, "runtime.cjs"), script, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	copyFromCorpus(t, filepath.Join("validated", "runtime.cjs"), filepath.Join(directory, "runtime.cjs"))
 
 	compareParsed(t, run(t, directory, node, "runtime.cjs"))
 }
@@ -87,17 +75,38 @@ func writeCorpus(t *testing.T, directory string, version zod.Version) []string {
 		}
 
 		result := generateCaseWith(t, name, version)
-
-		if _, err := writer.Write(filepath.Join(directory, name), result.Files); err != nil {
-			t.Fatal(err)
-		}
-
-		for path := range result.Files {
-			paths = append(paths, filepath.Join(name, filepath.FromSlash(path)))
-		}
+		paths = append(paths, writeFiles(t, directory, name, result.Files)...)
 	}
 
 	return paths
+}
+
+func installPackages(t *testing.T, directory, npm string, packages ...string) {
+	t.Helper()
+	run(t, directory, npm, "init", "-y", "--silent")
+
+	arguments := append([]string{"install", "--no-audit", "--no-fund", "--silent"}, packages...)
+	if output, err := command(directory, npm, arguments...).CombinedOutput(); err != nil {
+		t.Skipf("cannot install %v, probably offline: %v\n%s", packages, err, output)
+	}
+}
+
+// copyFromCorpus copies one file of the corpus to target.
+func copyFromCorpus(t *testing.T, source, target string) {
+	t.Helper()
+
+	content, err := os.ReadFile(filepath.Join(corpusRoot(), source))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.MkdirAll(filepath.Dir(target), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(target, content, 0o600); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func compareParsed(t *testing.T, output string) {

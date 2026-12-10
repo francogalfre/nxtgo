@@ -31,18 +31,23 @@ testdata/
 
 Each case is a self-contained mini project in `testdata/go/<case>/`, with one-word names: `direct`, `unmarshal`, `helpers`, `generics`, `maps`, `locations`, `dynamic`, `statuses`, `nonjson`, `anonymous`, `marshalers` and `unresolvable`, in the order of the list above.
 
+Two cases cover the single-file output:
+
+- `client`: every shape the typed client handles. `usage.ts` holds calls that must compile and calls marked `@ts-expect-error` that must not. `runtime.mjs` runs the generated client in Node with a stubbed `fetch`.
+- `forms`: form fields and file uploads, and `FormValue` staying a query param in `GET`.
+
 ```
 testdata/go/<case>/
 ├── go.mod                 # module example.com/<case>, go 1.24
 ├── app/...                # route.go files, siblings, [id] and (group) folders
 ├── internal/...           # shared packages, when the case needs them
-└── expected/              # the exact output tree nxtgo must write (types/go/)
-    ├── api/.../route.ts
-    ├── shared/<package>.ts
+└── expected/              # the exact files nxtgo must write (types/go/)
+    ├── api.ts
+    ├── api.zod.ts         # only when the case turns Zod on
     └── warnings.txt       # only when the case expects warnings
 ```
 
-The Go tooling ignores `testdata/`, so cases never enter the build or the linter. Every case except `dynamic` passes `go vet` on its own; `dynamic` does too once a `ParamValues` stub is added, as Next does. The expected `.ts` files pass `tsc --noEmit --strict`. `marshalers` depends on `github.com/google/uuid`, pinned in its own `go.sum`.
+The Go tooling ignores `testdata/`, so cases never enter the build or the linter. Every case except `dynamic` and `client` passes `go vet` on its own; those two do too once a `ParamValues` stub is added, as Next does. The expected `.ts` files pass `tsc --noEmit --strict`. `marshalers` depends on `github.com/google/uuid`, pinned in its own `go.sum`.
 
 The corpus is completed with handlers taken from real Go repos (for example the mailpit and multica handlers already reviewed), so we do not test only code written to fit the analyzer.
 

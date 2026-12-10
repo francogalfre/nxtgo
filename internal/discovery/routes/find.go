@@ -31,10 +31,6 @@ func Find(appDirectory string) ([]discovery.Route, []discovery.Warning, error) {
 		return nil, nil, err
 	}
 
-	if err := rejectSharedFolder(routes); err != nil {
-		return nil, nil, err
-	}
-
 	return routes, warnings, nil
 }
 

@@ -19,7 +19,7 @@ func generatedProject(t *testing.T) {
 	copyExampleApp(t, project)
 	t.Chdir(project)
 
-	if code := Run([]string{"--yes"}, io.Discard, io.Discard, "1.2.3"); code != exitSuccess {
+	if code := Run([]string{"--yes", "--zod"}, io.Discard, io.Discard, "1.2.3"); code != exitSuccess {
 		t.Fatalf("generate exit code = %d", code)
 	}
 }
@@ -29,7 +29,7 @@ func runCheck(t *testing.T) (int, string) {
 
 	var standardOutput, standardError bytes.Buffer
 
-	code := Run([]string{"--yes", "--check"}, &standardOutput, &standardError, "1.2.3")
+	code := Run([]string{"--yes", "--zod", "--check"}, &standardOutput, &standardError, "1.2.3")
 
 	return code, standardOutput.String() + standardError.String()
 }

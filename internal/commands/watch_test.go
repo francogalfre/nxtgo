@@ -95,7 +95,7 @@ func stopWatcher(t *testing.T, cancel context.CancelFunc, finished <-chan error)
 
 func TestWatchRegeneratesWhenARouteChanges(t *testing.T) {
 	output, stop := startWatching(t)
-	generated := filepath.Join("types", "go", "api", "notes", "route.ts")
+	generated := filepath.Join("types", "go", "api.ts")
 
 	eventually(t, "the first generation", func() bool { return fileContains(generated, "CreateNoteRequest") })
 
@@ -116,7 +116,7 @@ func TestWatchRegeneratesWhenARouteChanges(t *testing.T) {
 
 func TestWatchKeepsRunningAfterATypeError(t *testing.T) {
 	output, stop := startWatching(t)
-	generated := filepath.Join("types", "go", "api", "notes", "route.ts")
+	generated := filepath.Join("types", "go", "api.ts")
 
 	eventually(t, "the first generation", func() bool { return fileContains(generated, "CreateNoteRequest") })
 
