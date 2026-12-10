@@ -14,6 +14,11 @@ if [ "${3:-}" = "--dry-run" ]; then
   dry_run=(--dry-run)
 fi
 
+provenance=()
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  provenance=(--provenance)
+fi
+
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
 # platform package, goreleaser dist folder prefix, binary name
@@ -55,9 +60,19 @@ done
 set_version "$root/npm/nxtgo/package.json"
 cp "$root/README.md" "$root/npm/nxtgo/README.md"
 
+publish_package() {
+  local directory="$1" name
+  name="$(node -p "require('$directory/package.json').name")"
+  if npm view "$name@$version" version >/dev/null 2>&1; then
+    echo "skip $name@$version, already published"
+    return
+  fi
+  (cd "$directory" && npm publish --access public "${provenance[@]}" "${dry_run[@]}")
+}
+
 for target in "${targets[@]}"; do
   read -r package _ _ <<<"$target"
-  (cd "$root/npm/platforms/$package" && npm publish --access public --provenance "${dry_run[@]}")
+  publish_package "$root/npm/platforms/$package"
 done
 
-(cd "$root/npm/nxtgo" && npm publish --access public --provenance "${dry_run[@]}")
+publish_package "$root/npm/nxtgo"
