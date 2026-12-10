@@ -1,0 +1,19 @@
+{
+  "name": "nxtgo-win32-x64",
+  "version": "0.0.0",
+  "description": "The nxtgo binary for Windows x64. Install nxtgo instead.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/francogalfre/nxtgo.git"
+  },
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "files": [
+    "bin"
+  ]
+}

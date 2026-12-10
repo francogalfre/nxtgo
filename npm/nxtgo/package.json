@@ -1,0 +1,36 @@
+{
+  "name": "nxtgo",
+  "version": "0.0.0",
+  "description": "Generate TypeScript types and Zod schemas from Next.js route.go handlers.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/francogalfre/nxtgo.git"
+  },
+  "homepage": "https://github.com/francogalfre/nxtgo#readme",
+  "keywords": [
+    "nextjs",
+    "go",
+    "typescript",
+    "zod",
+    "route.go",
+    "codegen"
+  ],
+  "bin": {
+    "nxtgo": "bin/nxtgo.js"
+  },
+  "files": [
+    "bin",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {
+    "nxtgo-darwin-arm64": "0.0.0",
+    "nxtgo-darwin-x64": "0.0.0",
+    "nxtgo-linux-x64": "0.0.0",
+    "nxtgo-linux-arm64": "0.0.0",
+    "nxtgo-win32-x64": "0.0.0"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "nxtgo-linux-arm64",
+  "version": "0.0.0",
+  "description": "The nxtgo binary for Linux arm64. Install nxtgo instead.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/francogalfre/nxtgo.git"
+  },
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "files": [
+    "bin"
+  ]
+}
