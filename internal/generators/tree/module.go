@@ -10,7 +10,7 @@ import (
 	"github.com/francogalfre/nxtgo/internal/semantics"
 )
 
-// ModulePackages lists the packages of the user's module that the routes import, each once.
+// ModulePackages lists the packages of the user's module that the routes import, directly or through other module packages, each once.
 func ModulePackages(loaded *loader.Program) []*types.Package {
 	seen := map[string]bool{}
 
@@ -21,19 +21,27 @@ func ModulePackages(loaded *loader.Program) []*types.Package {
 			continue
 		}
 
-		for _, imported := range route.Types.Imports() {
-			path := imported.Path()
-			if seen[path] || !strings.HasPrefix(path, loaded.ModulePath+"/") {
-				continue
-			}
-
-			seen[path] = true
-
-			found = append(found, imported)
-		}
+		found = collectModuleImports(route.Types, loaded.ModulePath, seen, found)
 	}
 
 	sort.Slice(found, func(left, right int) bool { return found[left].Path() < found[right].Path() })
+
+	return found
+}
+
+// collectModuleImports appends the unseen module packages that pkg imports, then walks into each of them.
+func collectModuleImports(pkg *types.Package, modulePath string, seen map[string]bool, found []*types.Package) []*types.Package {
+	for _, imported := range pkg.Imports() {
+		path := imported.Path()
+		if seen[path] || !strings.HasPrefix(path, modulePath+"/") {
+			continue
+		}
+
+		seen[path] = true
+
+		found = append(found, imported)
+		found = collectModuleImports(imported, modulePath, seen, found)
+	}
 
 	return found
 }
