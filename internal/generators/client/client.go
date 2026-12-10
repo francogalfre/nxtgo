@@ -10,7 +10,10 @@ import (
 )
 
 //go:embed runtime.ts
-var runtime string
+var runtimeSource string
+
+// runtime uses \n on every platform, even when git checks the file out with CRLF.
+var runtime = strings.ReplaceAll(runtimeSource, "\r\n", "\n")
 
 // Source is the two tables the client reads at run time, followed by the client itself.
 func Source(endpoints []generators.Endpoint) []byte {
