@@ -44,6 +44,7 @@ npm/
 Run by Franco, never by the agent:
 
 1. Reserve the name: `npm login`, then publish `0.0.1` of `nxtgo` (see The name).
-2. Create an npm automation token and add it as the `NPM_TOKEN` secret of the GitHub repository.
-3. Merge to `main` with `CHANGELOG.md` up to date.
-4. Tag `v0.1.0` and push the tag (`git tag v0.1.0`, then `git push origin v0.1.0`). The release workflow builds, creates the GitHub release and publishes to npm.
+2. Publish `0.1.0` once from your machine: `scripts/npm-publish.sh v0.1.0 <dist>`. The script skips any version already on the registry.
+3. Link each of the six packages to the release workflow for trusted publishing: `npm trust github <package> --file release.yml --repository francogalfre/nxtgo --allow-publish --yes`.
+4. Merge to `main` with `CHANGELOG.md` up to date.
+5. Tag `v0.1.0` and push the tag (`git tag v0.1.0`, then `git push origin v0.1.0`). The release workflow builds, creates the GitHub release and publishes to npm through trusted publishing (OIDC, no token).
