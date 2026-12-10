@@ -27,7 +27,7 @@ jobs:
       - run: make vet
       - run: make lint
       - run: make check-style
-      - run: go test ./internal/load/program -run TestLoad30 -v
+      - run: go test ./internal/loader/program -run TestLoad30 -v
 
   test:
     strategy:
