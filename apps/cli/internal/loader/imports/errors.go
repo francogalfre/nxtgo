@@ -17,11 +17,22 @@ func Problems(importPaths []string, loaded map[string]*packages.Package, moduleR
 	}
 
 	var problems []error
+	sawVersionNote := false
 
 	packages.Visit(roots, func(reached *packages.Package) bool {
 		stripped := isOutsideModule(reached, moduleRoot)
 
 		for _, packageError := range reached.Errors {
+			if isStandardLibrary(reached) {
+				continue
+			}
+
+			if isVersionMismatchNote(packageError.Msg) {
+				sawVersionNote = true
+
+				continue
+			}
+
 			if stripped && isStrippedBodyArtifact(packageError.Msg) {
 				continue
 			}
@@ -32,7 +43,7 @@ func Problems(importPaths []string, loaded map[string]*packages.Package, moduleR
 		return true
 	}, nil)
 
-	return problems
+	return collapseVersionMismatch(problems, sawVersionNote && len(problems) > 0)
 }
 
 func describe(importPath string, packageError packages.Error) error {
