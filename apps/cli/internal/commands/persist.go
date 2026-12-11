@@ -1,20 +1,22 @@
 package commands
 
 import (
+	"strings"
+
 	"github.com/francogalfre/nxtgo/internal/configuration"
 	"github.com/francogalfre/nxtgo/internal/configuration/packagejson"
 	"github.com/francogalfre/nxtgo/internal/configuration/questions"
 )
 
-// persistFlags saves an explicit --zod or --all to the nxtgo key, so later plain runs match this one. Check mode never writes.
-func persistFlags(overrides configuration.Overrides, env environment) error {
-	if env.mode == modeCheck || (overrides.Zod == nil && !overrides.All) {
-		return nil
+// persistFlags saves an explicit --zod, --no-zod or --all to the nxtgo key and returns the line to print, empty when nothing changed.
+func persistFlags(overrides configuration.Overrides, env environment) (string, error) {
+	if overrides.Zod == nil && !overrides.All {
+		return "", nil
 	}
 
 	saved, found, err := packagejson.Read(projectRoot)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	base := saved
@@ -25,10 +27,31 @@ func persistFlags(overrides configuration.Overrides, env environment) error {
 
 	updated := configuration.Merge(base, configuration.Overrides{Zod: overrides.Zod, All: overrides.All})
 	if found && updated == saved {
-		return nil
+		return "", nil
 	}
 
-	_, err = packagejson.Write(projectRoot, updated)
+	if _, err := packagejson.Write(projectRoot, updated); err != nil {
+		return "", err
+	}
 
-	return err
+	return "\n  " + env.theme.Muted("Saved "+flagsLabel(overrides)+" to package.json") + "\n", nil
+}
+
+// flagsLabel names the flags the way the user typed them.
+func flagsLabel(overrides configuration.Overrides) string {
+	var names []string
+
+	if overrides.Zod != nil && *overrides.Zod {
+		names = append(names, "--zod")
+	}
+
+	if overrides.Zod != nil && !*overrides.Zod {
+		names = append(names, "--no-zod")
+	}
+
+	if overrides.All {
+		names = append(names, "--all")
+	}
+
+	return strings.Join(names, " ")
 }

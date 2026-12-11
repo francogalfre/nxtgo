@@ -14,7 +14,7 @@ The product is a single command: `npx nxtgo` (alias `nxtgo run`). The first time
 | 4 | Which structs to include | Those used by the routes (the other option is every exported struct of the module packages the routes import, directly or through other module packages, added to `api.ts`) |
 | 5 | Regenerate on `dev` and `build` | Yes, adjusting the `package.json` scripts |
 
-The answers are stored under a `"nxtgo"` key inside `package.json`. No new file is created in the user's project root. With `--yes`, or when stdin or stdout is not a terminal, the wizard is skipped and the detected defaults plus the flags are used. An explicit `--zod`, `--no-zod` or `--all` on a run that writes files is saved to the key, so later plain runs match it. Only the wizard adds the `predev` and `prebuild` scripts, and `--check` never writes `package.json`.
+The answers are stored under a `"nxtgo"` key inside `package.json`. No new file is created in the user's project root. With `--yes`, or when stdin or stdout is not a terminal, the wizard is skipped and the detected defaults plus the flags are used. An explicit `--zod`, `--no-zod` or `--all` on a run that writes files is saved to the key after the run succeeds, so later plain runs match it; a muted line says what was saved. Only the wizard adds the `predev` and `prebuild` scripts, and `--check` never writes `package.json`.
 
 ### Look and feel
 
