@@ -92,6 +92,26 @@ func TestScriptsAddedWithoutTouchingDevAndBuild(t *testing.T) {
 	}
 }
 
+func TestLegacyScriptsAreMigratedAndCustomOnesKept(t *testing.T) {
+	directory := writeManifest(t, "{\n  \"scripts\": {\n    \"predev\": \"nxtgo --yes\",\n    \"prebuild\": \"nxtgo --yes && echo done\"\n  }\n}\n")
+
+	notes, err := Write(directory, configuration.Defaults())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	text := readBack(t, directory)
+	for _, want := range []string{"\"predev\": \"npx --yes nxtgo --yes\"", "\"prebuild\": \"nxtgo --yes && echo done\""} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %s in:\n%s", want, text)
+		}
+	}
+
+	if len(notes) != 2 || !strings.Contains(notes[0], "updated") || !strings.Contains(notes[1], "prebuild") {
+		t.Errorf("notes = %v, want one update for predev and one kept note for prebuild", notes)
+	}
+}
+
 func TestScriptsSectionCreatedAndRewriteIsStable(t *testing.T) {
 	directory := writeManifest(t, "{\n  \"name\": \"app\"\n}\n")
 
