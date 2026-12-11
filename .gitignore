@@ -45,3 +45,7 @@ apps/cli/testdata/next/AGENTS.md
 # Release binaries and the README copy for the npm packages
 apps/cli/npm/platforms/*/bin/
 apps/cli/npm/nxtgo/README.md
+
+# HyperFrames working files
+apps/web/video/.hyperframes/
+apps/web/video/renders/
