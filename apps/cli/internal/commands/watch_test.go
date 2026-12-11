@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -32,6 +33,11 @@ func (locked *lockedBuffer) String() string {
 	defer locked.mutex.Unlock()
 
 	return locked.buffer.String()
+}
+
+// changeLine matches a watch line with a local time prefix that reports the given outcome.
+func changeLine(outcome string) *regexp.Regexp {
+	return regexp.MustCompile(`(?m)^\s*\d{2}:\d{2}:\d{2} .*` + regexp.QuoteMeta(outcome) + ` in \d+\.\d`)
 }
 
 func eventually(t *testing.T, what string, condition func() bool) {
@@ -110,7 +116,10 @@ func TestWatchRegeneratesWhenARouteChanges(t *testing.T) {
 	writeProjectFile(t, route, edited)
 
 	eventually(t, "the regenerated type", func() bool { return fileContains(generated, "priorityLevel") })
-	eventually(t, "the regenerated line", func() bool { return strings.Contains(output.String(), "regenerated ") })
+	eventually(t, "the timed line with one changed file", func() bool { return changeLine("regenerated 1 file").MatchString(output.String()) })
+
+	writeProjectFile(t, route, edited)
+	eventually(t, "the timed line with nothing changed", func() bool { return changeLine("nothing changed").MatchString(output.String()) })
 	stop()
 }
 

@@ -53,19 +53,33 @@ func (current *session) regenerate(ctx context.Context) {
 	}
 
 	if err != nil {
-		fmt.Fprintf(current.env.standardOutput, "  %s %s\n", current.env.theme.Error("✗"), strings.TrimSpace(err.Error()))
+		current.report(current.env.theme.Error("✗"), strings.TrimSpace(err.Error()))
 
 		return
 	}
 
 	current.packageDirs = localPackageDirectories(run)
 
-	line := fmt.Sprintf("regenerated %s in %.1fs", count(len(run.result.Files), "file"), time.Since(started).Seconds())
-	fmt.Fprintf(current.env.standardOutput, "  %s %s\n", current.env.theme.Accent("✓"), line)
+	current.report(current.env.theme.Accent("✓"), changeSummary(run.changed, time.Since(started)))
 	fresh, shown := newWarnings(current.shown, generationWarnings(run.discovered, run.result))
 	current.shown = shown
 
 	fmt.Fprint(current.env.standardOutput, warningBlock(current.env, fresh))
+}
+
+// report prints one regeneration line, prefixed with the local time.
+func (current *session) report(mark, text string) {
+	stamp := current.env.theme.Muted(time.Now().Format("15:04:05"))
+	fmt.Fprintf(current.env.standardOutput, "  %s %s %s\n", stamp, mark, text)
+}
+
+// changeSummary says how many files changed, or that none did.
+func changeSummary(changed int, elapsed time.Duration) string {
+	if changed == 0 {
+		return fmt.Sprintf("nothing changed in %.1fs", elapsed.Seconds())
+	}
+
+	return fmt.Sprintf("regenerated %s in %.1fs", count(changed, "file"), elapsed.Seconds())
 }
 
 // directories is the routes folder tree plus the module packages the routes import.

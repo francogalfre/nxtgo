@@ -29,6 +29,7 @@ type pipeline struct {
 	loaded     *loader.Program
 	analyzed   []analyzer.Route
 	result     generators.Result
+	changed    int
 	removed    int
 	skipped    int
 }
@@ -98,7 +99,8 @@ func (run *pipeline) write() (string, error) {
 
 // persist writes the built tree and removes what it no longer produces.
 func (run *pipeline) persist() (string, error) {
-	if _, err := writer.Write(run.settings.Out, run.result.Files); err != nil {
+	written, err := writer.Write(run.settings.Out, run.result.Files)
+	if err != nil {
 		return "", err
 	}
 
@@ -107,6 +109,7 @@ func (run *pipeline) persist() (string, error) {
 		return "", err
 	}
 
+	run.changed = written + removed
 	run.removed = removed
 
 	return fmt.Sprintf("Wrote %s to %s", count(len(run.result.Files), "file"), run.settings.Out), nil
