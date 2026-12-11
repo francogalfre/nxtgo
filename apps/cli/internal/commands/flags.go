@@ -7,6 +7,7 @@ import (
 	"io"
 
 	"github.com/francogalfre/nxtgo/internal/configuration"
+	"github.com/francogalfre/nxtgo/internal/terminal"
 )
 
 type parsedFlags struct {
@@ -21,6 +22,9 @@ type parsedFlags struct {
 func parseFlags(arguments []string, standardError io.Writer) (parsed parsedFlags, exitCode int, done bool) {
 	flags := flag.NewFlagSet("nxtgo", flag.ContinueOnError)
 	flags.SetOutput(standardError)
+	flags.Usage = func() {
+		fmt.Fprint(standardError, helpText(terminal.ForWriter(standardError)))
+	}
 
 	flags.StringVar(&parsed.overrides.In, "in", "", "folder that holds the routes, such as app or src/app")
 	flags.StringVar(&parsed.overrides.Out, "out", "", "folder the TypeScript files are written to")

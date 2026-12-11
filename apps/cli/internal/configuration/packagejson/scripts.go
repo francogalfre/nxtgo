@@ -6,7 +6,11 @@ import (
 	"fmt"
 )
 
-const regenerateCommand = "nxtgo --yes"
+// npx fetches nxtgo when the project does not install it, so the scripts work for a user who only ran npx nxtgo.
+const regenerateCommand = "npx --yes nxtgo --yes"
+
+// legacyRegenerateCommand is what earlier versions wrote; it fails without a global install, so it is migrated.
+const legacyRegenerateCommand = "nxtgo --yes"
 
 var regenerateScripts = []string{"predev", "prebuild"}
 
@@ -79,6 +83,10 @@ func (e *editor) setScript(name string) (string, error) {
 	var existing string
 	if err := json.Unmarshal(e.document[current.value.start:current.value.end], &existing); err != nil || existing == regenerateCommand {
 		return "", nil
+	}
+
+	if existing == legacyRegenerateCommand {
+		return fmt.Sprintf("script %q updated from %q to %q", name, existing, regenerateCommand), e.set(object, 1, name, regenerateCommand)
 	}
 
 	return fmt.Sprintf("script %q already runs %q, left unchanged; add %q to it to regenerate automatically", name, existing, regenerateCommand), nil

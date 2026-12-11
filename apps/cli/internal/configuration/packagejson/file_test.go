@@ -81,7 +81,7 @@ func TestScriptsAddedWithoutTouchingDevAndBuild(t *testing.T) {
 	}
 
 	text := readBack(t, directory)
-	for _, want := range []string{"\"dev\": \"next dev\"", "\"prebuild\": \"echo hi\"", "\"predev\": \"nxtgo --yes\""} {
+	for _, want := range []string{"\"dev\": \"next dev\"", "\"prebuild\": \"echo hi\"", "\"predev\": \"npx --yes nxtgo --yes\""} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %s in:\n%s", want, text)
 		}
@@ -89,6 +89,26 @@ func TestScriptsAddedWithoutTouchingDevAndBuild(t *testing.T) {
 
 	if len(notes) != 1 || !strings.Contains(notes[0], "prebuild") {
 		t.Errorf("notes = %v, want one about prebuild", notes)
+	}
+}
+
+func TestLegacyScriptsAreMigratedAndCustomOnesKept(t *testing.T) {
+	directory := writeManifest(t, "{\n  \"scripts\": {\n    \"predev\": \"nxtgo --yes\",\n    \"prebuild\": \"nxtgo --yes && echo done\"\n  }\n}\n")
+
+	notes, err := Write(directory, configuration.Defaults())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	text := readBack(t, directory)
+	for _, want := range []string{"\"predev\": \"npx --yes nxtgo --yes\"", "\"prebuild\": \"nxtgo --yes && echo done\""} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %s in:\n%s", want, text)
+		}
+	}
+
+	if len(notes) != 2 || !strings.Contains(notes[0], "updated") || !strings.Contains(notes[1], "prebuild") {
+		t.Errorf("notes = %v, want one update for predev and one kept note for prebuild", notes)
 	}
 }
 
@@ -169,7 +189,7 @@ func TestWriteHandlesEscapedKeysBOMEmptyScriptsAndCRLF(t *testing.T) {
 	}
 
 	got := readBack(t, directory)
-	if !strings.HasPrefix(got, "\xef\xbb\xbf{\r\n  \"na\\\"me{\": \"a}\"") || !strings.Contains(got, "\"predev\": \"nxtgo --yes\"") {
+	if !strings.HasPrefix(got, "\xef\xbb\xbf{\r\n  \"na\\\"me{\": \"a}\"") || !strings.Contains(got, "\"predev\": \"npx --yes nxtgo --yes\"") {
 		t.Errorf("unexpected document:\n%q", got)
 	}
 

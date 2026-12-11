@@ -86,7 +86,7 @@ To start both from one script on every platform, use the `concurrently` package 
 "dev": "concurrently \"nxtgo --watch\" \"next dev\""
 ```
 
-Avoid `nxtgo --watch & next dev`: the `&` form does not work in Windows shells. The `predev` and `prebuild` scripts the wizard adds stay `nxtgo --yes`, so every `dev` and `build` starts from fresh types.
+Avoid `nxtgo --watch & next dev`: the `&` form does not work in Windows shells. The `predev` and `prebuild` scripts the wizard adds stay `npx --yes nxtgo --yes`, so every `dev` and `build` starts from fresh types, even in a project that never installed nxtgo.
 
 ## Check mode and CI
 
