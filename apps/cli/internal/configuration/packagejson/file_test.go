@@ -81,7 +81,7 @@ func TestScriptsAddedWithoutTouchingDevAndBuild(t *testing.T) {
 	}
 
 	text := readBack(t, directory)
-	for _, want := range []string{"\"dev\": \"next dev\"", "\"prebuild\": \"echo hi\"", "\"predev\": \"nxtgo --yes\""} {
+	for _, want := range []string{"\"dev\": \"next dev\"", "\"prebuild\": \"echo hi\"", "\"predev\": \"npx --yes nxtgo --yes\""} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %s in:\n%s", want, text)
 		}
@@ -169,7 +169,7 @@ func TestWriteHandlesEscapedKeysBOMEmptyScriptsAndCRLF(t *testing.T) {
 	}
 
 	got := readBack(t, directory)
-	if !strings.HasPrefix(got, "\xef\xbb\xbf{\r\n  \"na\\\"me{\": \"a}\"") || !strings.Contains(got, "\"predev\": \"nxtgo --yes\"") {
+	if !strings.HasPrefix(got, "\xef\xbb\xbf{\r\n  \"na\\\"me{\": \"a}\"") || !strings.Contains(got, "\"predev\": \"npx --yes nxtgo --yes\"") {
 		t.Errorf("unexpected document:\n%q", got)
 	}
 

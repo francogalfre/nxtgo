@@ -6,7 +6,8 @@ import (
 	"fmt"
 )
 
-const regenerateCommand = "nxtgo --yes"
+// npx fetches nxtgo when the project does not install it, so the scripts work for a user who only ran npx nxtgo.
+const regenerateCommand = "npx --yes nxtgo --yes"
 
 var regenerateScripts = []string{"predev", "prebuild"}
 

@@ -125,7 +125,7 @@ func TestSettleSavesWizardAnswersAndScripts(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, want := range []string{"\"nxtgo\": {", "\"out\": \"generated\"", "\"predev\": \"nxtgo --yes\""} {
+	for _, want := range []string{"\"nxtgo\": {", "\"out\": \"generated\"", "\"predev\": \"npx --yes nxtgo --yes\""} {
 		if !strings.Contains(string(manifest), want) {
 			t.Errorf("package.json misses %s:\n%s", want, manifest)
 		}
