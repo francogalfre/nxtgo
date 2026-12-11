@@ -43,3 +43,20 @@ jobs:
         with:
           go-version-file: apps/cli/go.mod
       - run: go -C apps/cli test -race ./...
+
+  toolchains:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - name: Build the corpus tests with Go 1.24 and run them with the newest go command
+        working-directory: apps/cli
+        run: |
+          GOTOOLCHAIN=go1.24.11 go test -c -o "$RUNNER_TEMP/program.test" ./internal/loader/program
+          cd internal/loader/program
+          go version
+          "$RUNNER_TEMP/program.test" -test.run 'TestLoadCorpusCases|TestLocalAndTransitivePackageErrors|TestValidLocalChainHasNoErrors' -test.v
