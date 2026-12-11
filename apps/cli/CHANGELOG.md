@@ -2,6 +2,15 @@
 
 Version 0.x until `route.go` stops being experimental in Next.js. Changing the names of generated types is a breaking change.
 
+## [0.2.2](https://github.com/francogalfre/nxtgo/compare/v0.2.1...v0.2.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* **commands:** save flags after a successful run and report them ([#31](https://github.com/francogalfre/nxtgo/issues/31)) ([8fc4bc9](https://github.com/francogalfre/nxtgo/commit/8fc4bc9e90a0424f4745742592a0d180ab51e997))
+* **loader:** support a go command newer than the build ([#30](https://github.com/francogalfre/nxtgo/issues/30)) ([87e429e](https://github.com/francogalfre/nxtgo/commit/87e429e6a7631f784ae19edfcbde482ab494a95a))
+* **semantics:** add empty string to enums only when serialized ([#32](https://github.com/francogalfre/nxtgo/issues/32)) ([534e012](https://github.com/francogalfre/nxtgo/commit/534e0124a9f6923c40e0cdc185e9bafe2b668526))
+
 ## [0.2.1](https://github.com/francogalfre/nxtgo/compare/v0.2.0...v0.2.1) (2026-12-11)
 
 
