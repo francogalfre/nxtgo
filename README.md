@@ -169,7 +169,7 @@ To start both with one command, use the `concurrently` package. nxtgo does not a
 
 ### Scripts
 
-The wizard can add `predev` and `prebuild` scripts that run `nxtgo --yes`, so every `dev` and `build` starts from fresh types. Your existing scripts are kept, and nxtgo tells you when one of them already has other content.
+The wizard can add `predev` and `prebuild` scripts that run `npx --yes nxtgo --yes`, which works without installing nxtgo, so every `dev` and `build` starts from fresh types. Your existing scripts are kept, and nxtgo tells you when one of them already has other content.
 
 ### Check in CI
 
