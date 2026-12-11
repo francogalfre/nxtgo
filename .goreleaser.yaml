@@ -28,6 +28,10 @@ archives:
       - goos: windows
         formats: [zip]
 
+release:
+  # release-please creates the GitHub release; GoReleaser only attaches the binaries.
+  mode: keep-existing
+
 checksum:
   name_template: checksums.txt
 
