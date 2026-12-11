@@ -53,6 +53,13 @@ const responseKinds: { [route: string]: ResponseKind | undefined } = {
   "DELETE /users/[id]": "none",
 };
 
+// How to read an error body, by status. Statuses not listed here are parsed as JSON when possible, else text.
+const errorKinds: { [route: string]: { [status: number]: "text" | "json" } | undefined } = {
+  "POST /items": { 400: "text" },
+  "POST /upload": { 400: "text", 413: "text" },
+  "GET /users/[id]": { 404: "json" },
+};
+
 // Routes that only accept multipart/form-data.
 const multipartRoutes: string[] = [
   "POST /upload",
@@ -103,7 +110,7 @@ export function createClient(options: RequestInit & { baseUrl?: string } = {}) {
     const response = await fetch(baseUrl + path, requestOf(key, defaults, sent));
 
     if (!response.ok) {
-      throw new ApiError(response.status, jsonOrText(await response.text()));
+      throw new ApiError(response.status, errorBody(key, response.status, await response.text()));
     }
 
     return (await read(response, responseKinds[key])) as ResponseOf<R>;
@@ -183,6 +190,15 @@ async function read(response: Response, kind: ResponseKind | undefined): Promise
   if (kind === "text|json") return jsonOrText(text);
 
   return text === "" ? undefined : JSON.parse(text);
+}
+
+function errorBody(route: string, status: number, text: string): unknown {
+  const kind = errorKinds[route]?.[status];
+
+  if (kind === "text") return text;
+  if (kind === "json") return JSON.parse(text);
+
+  return jsonOrText(text);
 }
 
 function jsonOrText(text: string): unknown {

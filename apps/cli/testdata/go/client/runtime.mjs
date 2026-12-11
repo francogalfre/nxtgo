@@ -96,4 +96,7 @@ await assert.rejects(api("GET /users/[id]", { params: { id: "1" } }), (error) =>
 reply = text("invalid body\n", 400);
 await assert.rejects(api("POST /items", { body: { name: "" } }), { name: "ApiError", status: 400, body: "invalid body\n" });
 
+reply = text("123", 400);
+await assert.rejects(api("POST /items", { body: { name: "" } }), { name: "ApiError", status: 400, body: "123" });
+
 console.log("ok");

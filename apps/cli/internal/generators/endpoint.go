@@ -33,10 +33,20 @@ type Endpoint struct {
 	Multipart bool
 }
 
+// BodyKind says how the client reads an error body: a text body stays a string, a JSON body is parsed.
+type BodyKind string
+
+const (
+	BodyJSON BodyKind = "json"
+	BodyText BodyKind = "text"
+)
+
 // Failure is the bodies a non-2xx status can answer with.
 type Failure struct {
 	Status int
 	Bodies []semantics.Type
+	// Kind is empty when the status answers with both text and JSON, so the client cannot tell them apart.
+	Kind BodyKind
 }
 
 // Key is how the endpoint is named in Routes, such as "GET /users/[id]".
