@@ -63,12 +63,12 @@ func settle(overrides configuration.Overrides, env environment) (configuration.C
 	}
 
 	if found {
-		return configuration.Merge(saved, overrides), "", nil
+		return configuration.Merge(saved, overrides), "", persistFlags(overrides, env)
 	}
 
 	suggested := configuration.Merge(questions.Detect(projectRoot), overrides)
 	if !env.interactive {
-		return suggested, "", nil
+		return suggested, "", persistFlags(overrides, env)
 	}
 
 	showHeader(env)

@@ -65,7 +65,7 @@ func TestRunYesNeverWritesPackageJSON(t *testing.T) {
 
 	var standardOutput, standardError bytes.Buffer
 
-	if code := Run([]string{"--yes", "--no-zod"}, &standardOutput, &standardError, "1.2.3"); code != exitSuccess {
+	if code := Run([]string{"--yes"}, &standardOutput, &standardError, "1.2.3"); code != exitSuccess {
 		t.Fatalf("exit code = %d, stderr = %s", code, standardError.String())
 	}
 
