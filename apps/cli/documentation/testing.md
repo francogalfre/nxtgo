@@ -29,7 +29,7 @@ testdata/
 └── next/    # real Next.js 16.5 app with route.go, used for end-to-end checks
 ```
 
-Each case is a self-contained mini project in `testdata/go/<case>/`, with one-word names: `direct`, `unmarshal`, `helpers`, `generics`, `maps`, `locations`, `dynamic`, `statuses`, `nonjson`, `anonymous`, `marshalers` and `unresolvable`, in the order of the list above.
+Each case is a self-contained mini project in `testdata/go/<case>/`, with one-word names: `direct`, `unmarshal`, `helpers`, `generics`, `maps`, `locations`, `dynamic`, `statuses`, `nonjson`, `anonymous`, `marshalers`, `unresolvable` and `deletes`, in the order of the list above. `deletes` is a DELETE that only calls `w.WriteHeader(http.StatusNoContent)` and must stay `response: void`.
 
 Six cases cover the single-file output and failures:
 

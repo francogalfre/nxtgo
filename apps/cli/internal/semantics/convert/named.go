@@ -3,6 +3,7 @@ package convert
 import (
 	"go/constant"
 	"go/types"
+	"slices"
 	"sort"
 
 	"github.com/francogalfre/nxtgo/internal/semantics"
@@ -28,12 +29,14 @@ func (converter *Converter) named(named *types.Named, at site) semantics.Type {
 	}
 
 	reference := semantics.Type{Kind: semantics.KindRef, Name: converter.declarationName(object), Package: object.Pkg().Path()}
+	key := semantics.Key{Package: reference.Package, Name: reference.Name}
 
 	converter.declare(named.Origin())
-	converter.reach(semantics.Key{Package: reference.Package, Name: reference.Name})
+	converter.noteZeroValue(key, at)
+	converter.reach(key)
 
 	for argument := range named.TypeArgs().Types() {
-		reference.Items = append(reference.Items, converter.convert(argument, at))
+		reference.Items = append(reference.Items, converter.convert(argument, site{owner: at.owner, field: at.field}))
 	}
 
 	return reference
@@ -71,8 +74,8 @@ func (converter *Converter) declare(origin *types.Named) {
 		return
 	}
 
-	if union, ok := constantUnion(origin); ok {
-		declaration.Alias = union
+	if values, ok := constantValues(origin); ok {
+		converter.enumMembers[declaration.Key()] = values
 
 		return
 	}
@@ -80,11 +83,11 @@ func (converter *Converter) declare(origin *types.Named) {
 	declaration.Alias = converter.convert(origin.Underlying(), at)
 }
 
-// constantUnion turns a string type with constants into the sorted union of their values.
-func constantUnion(named *types.Named) (semantics.Type, bool) {
+// constantValues lists the sorted values of a string type with constants.
+func constantValues(named *types.Named) ([]string, bool) {
 	basic, ok := named.Underlying().(*types.Basic)
 	if !ok || basic.Info()&types.IsString == 0 {
-		return semantics.Type{}, false
+		return nil, false
 	}
 
 	scope := named.Obj().Pkg().Scope()
@@ -106,20 +109,31 @@ func constantUnion(named *types.Named) (semantics.Type, bool) {
 	}
 
 	if len(values) == 0 {
-		return semantics.Type{}, false
-	}
-
-	// A field the handler never sets holds the zero value, which must be a member too.
-	if !seen[""] {
-		values = append(values, "")
+		return nil, false
 	}
 
 	sort.Strings(values)
+
+	return values, true
+}
+
+// enumUnion is the literal union of an enum; the empty string is a member only when a serialized field can hold the zero value.
+func enumUnion(values []string, zeroValue bool) semantics.Type {
+	if zeroValue && !slices.Contains(values, "") {
+		values = append([]string{""}, values...)
+	}
 
 	members := make([]semantics.Type, len(values))
 	for position, value := range values {
 		members[position] = semantics.Type{Kind: semantics.KindLiteral, Name: value}
 	}
 
-	return semantics.Type{Kind: semantics.KindUnion, Items: members}, true
+	return semantics.Type{Kind: semantics.KindUnion, Items: members}
+}
+
+// noteZeroValue records that a serialized use can hold the zero value of an enum. Omitted fields do not count.
+func (converter *Converter) noteZeroValue(key semantics.Key, at site) {
+	if _, isEnum := converter.enumMembers[key]; isEnum && !at.omitted {
+		converter.zeroValues[key] = true
+	}
 }

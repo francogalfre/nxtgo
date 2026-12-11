@@ -71,7 +71,7 @@ This table defines the contract; every row must have its case in the test corpus
 | `*big.Int` | `number \| null` with a warning | It can lose precision above 2^53. A `big.Int` by value has no `MarshalJSON`, so it is `unknown` with a warning |
 | `json.RawMessage`, `any` | `unknown` | |
 | Embedded struct without a tag | Fields flattened into the parent | Handle name collisions |
-| `type Status string` with constants | Literal union | `"draft" \| "sent"` |
+| `type Status string` with constants | Literal union of the constants. `""` joins it when a serialized use can hold the zero value: any use except a field with `omitempty` or `omitzero` that holds the type directly | `"" \| "draft" \| "sent"` |
 | Generics `Page[T]` | `Page<T>` | |
 | Interface other than `any`, anonymous struct embedding a type with a marshaler | `unknown` with a warning | The JSON depends on the value inside, or on the promoted marshaler |
 | Map key that is not a string or integer kind and has no `MarshalText` on the key type itself | `unknown` with a warning | `encoding/json` refuses such a map |

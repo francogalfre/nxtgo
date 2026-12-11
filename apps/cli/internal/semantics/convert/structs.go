@@ -13,7 +13,8 @@ func (converter *Converter) structFields(structure *types.Struct, owner string) 
 
 	for _, field := range fields.Flatten(structure) {
 		omitted := canBeOmitted(field)
-		fieldType := converter.fieldType(field, site{owner: owner, field: field.Name})
+		_, isNamed := types.Unalias(field.Var.Type()).(*types.Named)
+		fieldType := converter.fieldType(field, site{owner: owner, field: field.Name, omitted: omitted && isNamed})
 
 		if omitted && neverNullWhenPresent(field.Var.Type()) {
 			fieldType = semantics.NotNull(fieldType)
