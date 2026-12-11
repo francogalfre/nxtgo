@@ -67,6 +67,7 @@ func TestLoadCorpusCases(t *testing.T) {
 		{"anonymous", []string{"POST"}},
 		{"marshalers", []string{"GET"}},
 		{"unresolvable", []string{"GET"}},
+		{"deletes", []string{"DELETE"}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

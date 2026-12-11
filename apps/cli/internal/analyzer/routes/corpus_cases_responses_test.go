@@ -23,6 +23,7 @@ var responseCases = map[string][]wantRoute{
 			{status: 422, typeOf: "[]validationError", nonNil: true},
 		},
 	}}, nil}},
+	"deletes": {{"api/notes/[id]", map[string]wantMethod{"DELETE": {}}, nil}},
 	"unmarshal": {{"api/contacts", map[string]wantMethod{"POST": {
 		body: "Contact", responses: []wantResponse{{typeOf: "contactCreated"}},
 	}}, nil}},
