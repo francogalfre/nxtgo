@@ -1,2 +1,2 @@
 app/api/report/route.go GET: response type is unknown
-  the value passed to Encode has static type any; return a concrete type from loadReport or annotate the handler
+  the value passed to Encode has static type any; return a concrete type from loadReport instead

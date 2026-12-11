@@ -66,7 +66,7 @@ func TestHandlerRulesInTemporaryProjects(t *testing.T) {
 			name:        "variable handler is ignored with a warning",
 			goMod:       "module example.com/tmp\n\ngo 1.24\n",
 			source:      validHeader + "var PUT = func(w http.ResponseWriter, r *http.Request) {}\n",
-			wantWarning: "Next ignores handlers declared as variables; declare func PUT(w http.ResponseWriter, r *http.Request)",
+			wantWarning: "Next ignores handlers declared as variables",
 		},
 		{
 			name:        "wrong signature warns",

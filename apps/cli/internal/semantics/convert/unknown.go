@@ -9,7 +9,7 @@ import (
 func (converter *Converter) marshalerType(owner string, marshaler string, at site) semantics.Type {
 	converter.warn(semantics.Warning{
 		Message: describe(at) + " is unknown",
-		Hint:    owner + " has a custom " + marshaler + "; add it to the known types or annotate the handler",
+		Hint:    owner + " has a custom " + marshaler + "; return a plain struct whose JSON fields match what MarshalJSON writes",
 	})
 
 	return semantics.Type{Kind: semantics.KindUnknown}
@@ -23,7 +23,7 @@ func (converter *Converter) interfaceType(goType types.Type, at site) semantics.
 
 	converter.warn(semantics.Warning{
 		Message: describe(at) + " is unknown",
-		Hint:    goType.String() + " is an interface, so its JSON depends on the value inside; annotate the handler",
+		Hint:    goType.String() + " is an interface, so its JSON depends on the value inside; return a concrete type instead",
 	})
 
 	return semantics.Type{Kind: semantics.KindUnknown}

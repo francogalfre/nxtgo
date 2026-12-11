@@ -8,6 +8,8 @@ import (
 	"github.com/francogalfre/nxtgo/internal/loader"
 )
 
+const handlerSignature = "(w http.ResponseWriter, r *http.Request)"
+
 func variableHandlerWarnings(fileSet *token.FileSet, declaration *ast.GenDecl) []loader.Warning {
 	if declaration.Tok != token.VAR && declaration.Tok != token.CONST {
 		return nil
@@ -25,8 +27,9 @@ func variableHandlerWarnings(fileSet *token.FileSet, declaration *ast.GenDecl) [
 			if methodRank(name.Name) >= 0 {
 				warnings = append(warnings, loader.Warning{
 					Position: fileSet.Position(name.Pos()),
-					Message: "Next ignores handlers declared as variables; declare func " + name.Name +
-						"(w http.ResponseWriter, r *http.Request)",
+					Method:   name.Name,
+					Message:  "Next ignores handlers declared as variables",
+					Hint:     "declare it as func " + name.Name + handlerSignature,
 				})
 			}
 		}
@@ -38,9 +41,9 @@ func variableHandlerWarnings(fileSet *token.FileSet, declaration *ast.GenDecl) [
 func wrongSignatureWarning(fileSet *token.FileSet, function *ast.FuncDecl) loader.Warning {
 	return loader.Warning{
 		Position: fileSet.Position(function.Name.Pos()),
-		Message: function.Name.Name + " is not a handler because its signature is not exactly " +
-			"(w http.ResponseWriter, r *http.Request) with no results; change it to func " +
-			function.Name.Name + "(w http.ResponseWriter, r *http.Request)",
+		Method:   function.Name.Name,
+		Message:  function.Name.Name + " is not a handler because its signature is not exactly " + handlerSignature + " with no results",
+		Hint:     "change it to func " + function.Name.Name + handlerSignature,
 	}
 }
 

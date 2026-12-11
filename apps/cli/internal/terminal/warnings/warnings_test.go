@@ -17,18 +17,17 @@ func TestRenderPlain(t *testing.T) {
 		"  ! app/x: skipped\n" +
 		"  ! no file prefix\n"
 
-	if got := Render(terminal.Plain, items, 80); got != want {
+	if got := Render(terminal.Plain, items); got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
 
-func TestRenderWrapsLongTextUnderTheMark(t *testing.T) {
-	items := []Item{{Message: "one two three four five six seven eight nine ten", Hint: "eleven twelve"}}
-	want := "  ! one two three four five six seven eight nine\n" +
-		"    ten\n" +
-		"    eleven twelve\n"
+func TestRenderNeverWrapsASentence(t *testing.T) {
+	long := "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
+	items := []Item{{File: "app/x/route.go", Method: "GET", Message: long}}
+	want := "  ! app/x/route.go GET: " + long + "\n"
 
-	if got := Render(terminal.Plain, items, 50); got != want {
+	if got := Render(terminal.Plain, items); got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }

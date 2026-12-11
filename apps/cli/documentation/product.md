@@ -122,7 +122,7 @@ At the end it prints a summary line and one warning per type it could not determ
 ```
 nxtgo  12 routes, 31 types generated in 0.4s
   warn  app/api/export/route.go GET: response type is unknown
-        report.Doc has a custom MarshalJSON; add it to the known types or annotate the handler
+        report.Doc has a custom MarshalJSON; return a plain struct whose JSON fields match what MarshalJSON writes
 ```
 
 A route whose Go code does not load (for example an import that no module provides) is skipped with a warning that names its folder and the failing import. The other routes are generated as usual and the exit code stays 0, so `predev` and `prebuild` still run. `--check` exits 1 in that case, because the types in the output folder are incomplete and CI must fail. Only when no route loads does the run fail with exit code 1 and write nothing.

@@ -13,6 +13,7 @@ import (
 
 	"github.com/francogalfre/nxtgo/internal/configuration"
 	"github.com/francogalfre/nxtgo/internal/filesystem/watcher"
+	"github.com/francogalfre/nxtgo/internal/terminal/warnings"
 )
 
 // session is one --watch run: the settings and the Go folders seen on the last good load.
@@ -21,6 +22,8 @@ type session struct {
 	env         environment
 	root        string
 	packageDirs []string
+	// shown holds the warnings of the last run, so only new or changed ones are printed again.
+	shown map[warnings.Item]bool
 }
 
 // watchGenerated generates, then regenerates on every change until ctrl+c; a failed run is shown and never stops it.
@@ -59,7 +62,10 @@ func (current *session) regenerate(ctx context.Context) {
 
 	line := fmt.Sprintf("regenerated %s in %.1fs", count(len(run.result.Files), "file"), time.Since(started).Seconds())
 	fmt.Fprintf(current.env.standardOutput, "  %s %s\n", current.env.theme.Accent("✓"), line)
-	fmt.Fprint(current.env.standardOutput, warningBlock(current.env, generationWarnings(run.discovered, run.result)))
+	fresh, shown := newWarnings(current.shown, generationWarnings(run.discovered, run.result))
+	current.shown = shown
+
+	fmt.Fprint(current.env.standardOutput, warningBlock(current.env, fresh))
 }
 
 // directories is the routes folder tree plus the module packages the routes import.

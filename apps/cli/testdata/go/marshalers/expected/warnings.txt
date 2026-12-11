@@ -1,2 +1,2 @@
 app/api/events/route.go GET: field price of Event is unknown
-  Money has a custom MarshalJSON; add it to the known types or annotate the handler
+  Money has a custom MarshalJSON; return a plain struct whose JSON fields match what MarshalJSON writes

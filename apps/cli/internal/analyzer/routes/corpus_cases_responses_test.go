@@ -23,6 +23,6 @@ var responseCases = map[string][]wantRoute{
 		query: []string{"kind"}, responses: []wantResponse{{typeOf: ""}},
 	}}, []string{
 		"app/api/report/route.go GET: response type is unknown | the value passed to Encode has static type any; " +
-			"return a concrete type from loadReport or annotate the handler",
+			"return a concrete type from loadReport instead",
 	}}},
 }
