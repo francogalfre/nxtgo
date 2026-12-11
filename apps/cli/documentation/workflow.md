@@ -74,6 +74,11 @@ Before reporting a change as done:
 3. Documentation is updated in the same pull request.
 4. Anything not verified is stated explicitly.
 
+## Releases
+
+- release-please opens or updates a release pull request on every push to `main`. Merging it releases `apps/cli` only. Details in [distribution.md](./distribution.md).
+- Repository setting required: Actions may create and approve pull requests.
+
 ## Documentation rules
 
 - `documentation/` is the single source of truth. If a rule is not written there, it is not a rule.
