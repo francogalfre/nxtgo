@@ -20,7 +20,7 @@ if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
 fi
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+repo_root="$(cd "$(dirname "$0")/../../.." && pwd)"
 
 # platform package, goreleaser dist folder prefix, binary name
 targets=(
