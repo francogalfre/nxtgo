@@ -19,6 +19,7 @@ import (
 // session is one --watch run: the settings and the Go folders seen on the last good load.
 type session struct {
 	settings    configuration.Config
+	flags       configuration.Overrides
 	env         environment
 	root        string
 	packageDirs []string
@@ -27,7 +28,8 @@ type session struct {
 }
 
 // watchGenerated generates, then regenerates on every change until ctrl+c; a failed run is shown and never stops it.
-func watchGenerated(ctx context.Context, settings configuration.Config, env environment) error {
+// The flags are saved after the first run that succeeds.
+func watchGenerated(ctx context.Context, settings configuration.Config, flags configuration.Overrides, env environment) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -38,7 +40,7 @@ func watchGenerated(ctx context.Context, settings configuration.Config, env envi
 
 	fmt.Fprintf(env.standardOutput, "  %s\n\n", env.theme.Muted("Watching "+settings.In+" and the Go packages it imports, press ctrl+c to stop"))
 
-	current := &session{settings: settings, env: env, root: root}
+	current := &session{settings: settings, flags: flags, env: env, root: root}
 
 	return watcher.Run(ctx, watcher.Options{Root: root, Directories: current.directories, Regenerate: current.regenerate})
 }
@@ -61,10 +63,25 @@ func (current *session) regenerate(ctx context.Context) {
 	current.packageDirs = localPackageDirectories(run)
 
 	current.report(current.env.theme.Accent("✓"), changeSummary(run.changed, time.Since(started)))
+	current.saveFlags()
 	fresh, shown := newWarnings(current.shown, generationWarnings(run.discovered, run.result))
 	current.shown = shown
 
 	fmt.Fprint(current.env.standardOutput, warningBlock(current.env, fresh))
+}
+
+// saveFlags saves the explicit flags once; empty flags are a no-op, so later runs do nothing.
+func (current *session) saveFlags() {
+	saved, err := persistFlags(current.flags, current.env)
+	current.flags = configuration.Overrides{}
+
+	if err != nil {
+		current.report(current.env.theme.Error("✗"), strings.TrimSpace(err.Error()))
+
+		return
+	}
+
+	fmt.Fprint(current.env.standardOutput, saved)
 }
 
 // report prints one regeneration line, prefixed with the local time.

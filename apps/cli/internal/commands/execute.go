@@ -38,11 +38,17 @@ func execute(ctx context.Context, overrides configuration.Overrides, env environ
 		return err
 	}
 
+	// The wizard has already saved the whole config, so explicit flags are saved only when it did not run.
+	flags := overrides
+	if epilogue != "" {
+		flags = configuration.Overrides{}
+	}
+
 	switch env.mode {
 	case modeCheck:
 		return check(ctx, settings, env)
 	case modeWatch:
-		return watchGenerated(ctx, settings, env)
+		return watchGenerated(ctx, settings, flags, env)
 	case modeGenerate:
 	}
 
@@ -50,7 +56,12 @@ func execute(ctx context.Context, overrides configuration.Overrides, env environ
 		return err
 	}
 
-	_, err = fmt.Fprint(env.standardOutput, epilogue)
+	saved, err := persistFlags(flags, env)
+	if err != nil {
+		return err
+	}
+
+	_, err = fmt.Fprint(env.standardOutput, epilogue+saved)
 
 	return err
 }
@@ -63,12 +74,12 @@ func settle(overrides configuration.Overrides, env environment) (configuration.C
 	}
 
 	if found {
-		return configuration.Merge(saved, overrides), "", persistFlags(overrides, env)
+		return configuration.Merge(saved, overrides), "", nil
 	}
 
 	suggested := configuration.Merge(questions.Detect(projectRoot), overrides)
 	if !env.interactive {
-		return suggested, "", persistFlags(overrides, env)
+		return suggested, "", nil
 	}
 
 	showHeader(env)

@@ -72,7 +72,7 @@ func startWatching(t *testing.T) (output *lockedBuffer, stop func()) {
 	ctx, cancel := context.WithCancel(context.Background())
 	finished := make(chan error, 1)
 
-	go func() { finished <- watchGenerated(ctx, configuration.Defaults(), env) }()
+	go func() { finished <- watchGenerated(ctx, configuration.Defaults(), configuration.Overrides{}, env) }()
 
 	var once sync.Once
 
