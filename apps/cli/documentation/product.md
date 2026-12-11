@@ -14,7 +14,7 @@ The product is a single command: `npx nxtgo` (alias `nxtgo run`). The first time
 | 4 | Which structs to include | Those used by the routes (the other option is every exported struct of the module packages the routes import, directly or through other module packages, added to `api.ts`) |
 | 5 | Regenerate on `dev` and `build` | Yes, adjusting the `package.json` scripts |
 
-The answers are stored under a `"nxtgo"` key inside `package.json`. No new file is created in the user's project root. With `--yes`, or when stdin or stdout is not a terminal, the wizard is skipped and the detected defaults plus the flags are used in memory. Nothing is written to `package.json`: only the wizard saves the answers and adds the `predev` and `prebuild` scripts, so CI never modifies the project.
+The answers are stored under a `"nxtgo"` key inside `package.json`. No new file is created in the user's project root. With `--yes`, or when stdin or stdout is not a terminal, the wizard is skipped and the detected defaults plus the flags are used. An explicit `--zod`, `--no-zod` or `--all` on a run that writes files is saved to the key, so later plain runs match it. Only the wizard adds the `predev` and `prebuild` scripts, and `--check` never writes `package.json`.
 
 ### Look and feel
 
@@ -53,11 +53,11 @@ The client is plain `fetch` with no dependencies. `createClient({ baseUrl })` is
 | Flag | Effect |
 | --- | --- |
 | `--in <dir>` / `--out <dir>` | Change the routes folder (`app` or `src/app`, the folder that holds the `route.go` files) and the output folder |
-| `--zod` / `--no-zod` | Force Zod on or off |
-| `--all` | Include all exported structs in the module (see the risk in [roadmap.md](./roadmap.md)) |
+| `--zod` / `--no-zod` | Force Zod on or off. The choice is saved to `package.json` on a run that writes files |
+| `--all` | Include all exported structs in the module (see the risk in [roadmap.md](./roadmap.md)). Saved to `package.json` on a run that writes files |
 | `--watch` | Generate once, then regenerate when `.go` files, `go.mod` or `package.json` change (see [Watch mode](#watch-mode)) |
 | `--check` | Writes nothing; exits 1 if the generated types are out of date (see [Check mode](#check-mode-and-ci)) |
-| `--yes` | Does not ask and does not write `package.json`; uses saved answers or defaults |
+| `--yes` | Does not ask and adds no scripts; uses saved answers or defaults |
 
 `--zod` with `--no-zod`, and `--watch` with `--check`, are usage errors. `nxtgo run` is an alias of `nxtgo`. A routes folder that does not exist is an error that names the folder and suggests `app` or `src/app`.
 
@@ -133,4 +133,4 @@ A route whose Go code does not load (for example an import that no module provid
 - Sensible defaults detected from the project (`app/` or `src/app/`, `zod` in `package.json`).
 - Errors say what happened, where, and how to fix it.
 - Output is predictable: same names, same layout, same bytes for the same input.
-- Nothing is written outside the chosen output folder, except the `"nxtgo"` key and scripts in `package.json` that the wizard asks about.
+- Nothing is written outside the chosen output folder, except the `"nxtgo"` key in `package.json` (the wizard, or `--zod`, `--no-zod` and `--all` as described above) and the scripts the wizard asks about.
