@@ -1,0 +1,107 @@
+---
+import "@fontsource-variable/inter";
+import "@fontsource-variable/geist-mono";
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { site } from "../data/site";
+
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const image = Astro.site ? new URL("/og.png", Astro.site).href : "/og.png";
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: site.name,
+  description: site.description,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Linux, macOS, Windows",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  author: { "@type": "Person", name: site.author.name, url: site.author.url },
+  codeRepository: site.github,
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{site.title}</title>
+    <meta name="description" content={site.description} />
+    <meta name="author" content={site.author.name} />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    {canonical && <link rel="canonical" href={canonical} />}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content={site.title} />
+    <meta property="og:description" content={site.description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="NxtGo: Go routes in, TypeScript out" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content={site.author.handle} />
+    <meta name="twitter:title" content={site.title} />
+    <meta name="twitter:description" content={site.description} />
+    <meta name="twitter:image" content={image} />
+
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData)} />
+    <meta name="theme-color" content="#16171d" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script is:inline>
+      document.documentElement.classList.add("js");
+    </script>
+  </head>
+  <body class="bg-background font-sans text-foreground">
+    <Header />
+    <main>
+      <slot />
+    </main>
+    <Footer />
+
+    <script>
+      document.addEventListener("click", async (event) => {
+        const target = (event.target as Element).closest<HTMLElement>("[data-copy]");
+        if (!target) return;
+        try {
+          await navigator.clipboard.writeText(target.getAttribute("data-copy") ?? "");
+        } catch {
+          return;
+        }
+        target.dataset.copied = "true";
+        const label = target.querySelector("[data-copy-label]");
+        if (label) label.textContent = "Copied";
+        window.setTimeout(() => {
+          delete target.dataset.copied;
+          if (label) label.textContent = "Copy";
+        }, 2000);
+      });
+    </script>
+
+    <script>
+      // Demo card has no class of its own, so it joins the reveal set here.
+      for (const card of document.querySelectorAll<HTMLElement>("#demo .card")) {
+        card.classList.add("reveal");
+      }
+
+      // Each .reveal element gets is-revealed once, when it first enters the view.
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.classList.add("is-revealed");
+            revealObserver.unobserve(entry.target);
+          }
+        },
+        { threshold: 0.15 },
+      );
+
+      document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
+    </script>
+  </body>
+</html>

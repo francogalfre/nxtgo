@@ -4,7 +4,7 @@ description: Branches, commits and pull requests
 
 # Git
 
-Full rules: `documentation/workflow.md`.
+Full rules: `apps/cli/documentation/workflow.md`.
 
 - Every change starts on a new branch from `main` named `<type>/<what-it-does>`, lowercase kebab case: `feature/route-discovery`, `fix/optional-catch-all`. Types: `feature`, `fix`, `refactor`, `documentation`, `chore`, `ci`, `test`, `perf`.
 - Never commit or push to `main`. Lefthook blocks both.

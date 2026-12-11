@@ -1,0 +1,9 @@
+---
+interface Props {
+  href?: string;
+}
+
+const { href = "/" } = Astro.props;
+---
+
+<a href={href} class="text-[19px] font-semibold tracking-[-0.03em] text-foreground transition-all duration-300 ease-out hover:opacity-80">NxtGo</a>

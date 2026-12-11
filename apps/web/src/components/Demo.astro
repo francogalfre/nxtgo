@@ -1,0 +1,252 @@
+---
+import { highlight } from "../lib/highlight";
+import SlideUpText from "./ui/SlideUpText.astro";
+import { goLines, tsLines, zodLines, demoCommand, demoWorkingStatus, demoDoneStatus } from "../data/code";
+
+const panels = [
+  { id: "ts", label: "api.ts", lines: tsLines },
+  { id: "zod", label: "api.zod.ts", lines: zodLines },
+];
+---
+
+<section id="demo" class="container-page pt-24 pb-14 sm:pt-36 sm:pb-20" data-demo>
+  <SlideUpText as="h2" text="One handler in, one file out" class="section-title" />
+  <SlideUpText
+    as="p"
+    text="NxtGo reads your Go handler and writes the matching TypeScript."
+    stagger={22}
+    class="mx-auto mt-4 max-w-xl text-center text-balance text-muted"
+  />
+
+  <div class="card mt-10 overflow-hidden">
+    <div class="flex items-center justify-between gap-4 border-b border-border px-5 py-3.5 font-mono text-[13px]">
+      <div class="min-w-0 truncate">
+        <span class="select-none text-faint">$</span>{" "}
+        <span data-cmd data-full={demoCommand}>{demoCommand}</span><span class="demo-caret" data-caret hidden></span>
+      </div>
+      <div class="shrink-0 text-xs text-muted">
+        <span data-working hidden><span class="demo-spin" aria-hidden="true"></span> {demoWorkingStatus}</span>
+        <span data-done class="text-accent">✓ {demoDoneStatus}</span>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-2">
+      <div class="min-w-0 border-b border-border lg:border-b-0 lg:border-r">
+        <div class="flex min-h-20 flex-col justify-center gap-1 border-b border-border px-5 py-3">
+          <p class="text-sm font-medium text-foreground">1. Your Go route</p>
+          <p class="font-mono text-xs text-faint">app/api/notes/route.go</p>
+        </div>
+        <pre data-go class="overflow-x-auto py-4 font-mono text-xs leading-[1.65] text-muted sm:text-[13px]"><code>{
+          goLines.map((line) => (
+            <span class="ln" data-k={line.key} set:html={highlight(line.text, "go") || "&#8203;"} />
+          ))
+        }</code></pre>
+      </div>
+
+      <div class="min-w-0">
+        <div class="flex min-h-20 flex-col justify-center gap-2 border-b border-border px-5 py-3">
+          <p class="text-sm font-medium text-foreground">2. Generated TypeScript</p>
+          <div class="flex gap-1" role="tablist" aria-label="Generated files">
+            {
+              panels.map((panel, index) => (
+                <button
+                  type="button"
+                  role="tab"
+                  data-tab={panel.id}
+                  aria-selected={index === 0 ? "true" : "false"}
+                  class="rounded-full px-3 py-1 font-mono text-xs text-faint transition-colors duration-200 hover:text-foreground aria-selected:bg-elevated aria-selected:text-foreground"
+                >
+                  {panel.label}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+        <div class="grid">
+          {
+            panels.map((panel, index) => (
+              <pre
+                class:list={[
+                  "col-start-1 row-start-1 min-w-0 overflow-x-auto py-4 font-mono text-xs leading-[1.65] text-muted sm:text-[13px]",
+                  { invisible: index !== 0 },
+                ]}
+                data-panel={panel.id}
+                aria-hidden={index === 0 ? "false" : "true"}
+              ><code>{
+                panel.lines.map((line) => (
+                  <span class="ln" data-k={line.key} set:html={highlight(line.text, "ts") || "&#8203;"} />
+                ))
+              }</code></pre>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  /* Demo: the terminal and api.ts animate once, on first view. The zod tab never does. */
+  .ln {
+    display: block;
+    padding: 0 1.25rem;
+    min-height: 1.65em;
+    white-space: pre;
+    border-left: 2px solid transparent;
+    transition: opacity 0.3s, transform 0.3s, background-color 0.25s, border-color 0.25s;
+  }
+  .ln.pending {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  .ln.hl {
+    background-color: var(--color-accent-dim);
+    border-left-color: var(--color-accent);
+  }
+
+  .demo-spin {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-right: 0.3rem;
+    vertical-align: -0.1rem;
+    border-radius: 9999px;
+    border: 1.5px solid var(--color-border-strong);
+    border-top-color: var(--color-accent);
+    animation: demo-spin 0.7s linear infinite;
+  }
+  .demo-caret {
+    display: inline-block;
+    width: 0.5ch;
+    height: 1.1em;
+    margin-left: 1px;
+    vertical-align: text-bottom;
+    background: var(--color-foreground);
+    animation: demo-blink 1s steps(1) infinite;
+  }
+  @keyframes demo-spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes demo-blink {
+    50% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .demo-spin, .demo-caret { animation: none; }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-demo]");
+
+  if (root) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const cmd = root.querySelector<HTMLElement>("[data-cmd]")!;
+    const caret = root.querySelector<HTMLElement>("[data-caret]")!;
+    const working = root.querySelector<HTMLElement>("[data-working]")!;
+    const done = root.querySelector<HTMLElement>("[data-done]")!;
+    const tabs = [...root.querySelectorAll<HTMLElement>("[data-tab]")];
+    const panels = [...root.querySelectorAll<HTMLElement>("[data-panel]")];
+    const goLines = [...root.querySelectorAll<HTMLElement>("[data-go] .ln")];
+    const tsPanel = panels.find((panel) => panel.dataset.panel === "ts")!;
+    const fullCommand = cmd.dataset.full ?? "";
+
+    let run = 0;
+    let observer: IntersectionObserver | undefined;
+
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    const linesOf = (panel: HTMLElement) => [...panel.querySelectorAll<HTMLElement>(".ln")];
+
+    function clearHighlight() {
+      goLines.forEach((line) => line.classList.remove("hl"));
+    }
+
+    function showTab(id: string) {
+      tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.tab === id)));
+      panels.forEach((panel) => {
+        const on = panel.dataset.panel === id;
+        panel.classList.toggle("invisible", !on);
+        panel.setAttribute("aria-hidden", String(!on));
+      });
+    }
+
+    // Stops a running animation and shows the complete output.
+    function showEverything() {
+      run++;
+      observer?.disconnect();
+      cmd.textContent = fullCommand;
+      caret.hidden = true;
+      working.hidden = true;
+      done.hidden = false;
+      panels.forEach((panel) => linesOf(panel).forEach((line) => line.classList.remove("pending")));
+      clearHighlight();
+    }
+
+    function reset() {
+      cmd.textContent = "";
+      caret.hidden = false;
+      working.hidden = false;
+      done.hidden = true;
+      linesOf(tsPanel).forEach((line) => line.classList.add("pending"));
+      clearHighlight();
+    }
+
+    async function play() {
+      const id = ++run;
+      reset();
+
+      for (const char of fullCommand) {
+        cmd.textContent += char;
+        await sleep(70);
+        if (id !== run) return;
+      }
+      await sleep(250);
+      if (id !== run) return;
+
+      await sleep(900);
+      if (id !== run) return;
+      working.hidden = true;
+      done.hidden = false;
+      caret.hidden = true;
+      await sleep(250);
+
+      for (const line of linesOf(tsPanel)) {
+        if (id !== run) return;
+        line.classList.remove("pending");
+        clearHighlight();
+        const key = line.dataset.k;
+        if (key) {
+          goLines.filter((g) => g.dataset.k === key).forEach((g) => g.classList.add("hl"));
+        }
+        await sleep(key ? 170 : 60);
+      }
+      clearHighlight();
+    }
+
+    tabs.forEach((tab) =>
+      tab.addEventListener("click", () => {
+        const changed = tab.getAttribute("aria-selected") !== "true";
+        const panel = panels.find((p) => p.dataset.panel === tab.dataset.tab)!;
+        showEverything();
+        showTab(tab.dataset.tab!);
+        if (changed && !reduced) {
+          panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
+        }
+      }),
+    );
+
+    if (reduced) {
+      showEverything();
+    } else {
+      reset();
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries[0].isIntersecting) return;
+          observer?.disconnect();
+          void play();
+        },
+        { threshold: 0.4 },
+      );
+      observer.observe(root);
+    }
+  }
+</script>

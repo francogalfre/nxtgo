@@ -1,0 +1,29 @@
+---
+import SlideUpText from "./ui/SlideUpText.astro";
+import Install from "./ui/Install.astro";
+---
+
+<section
+  class="container-page grid items-end gap-8 pb-12 pt-20 md:grid-cols-[1.25fr_1fr] md:gap-16 md:pb-16 md:pt-36"
+>
+  <SlideUpText
+    as="h1"
+    text={"Go routes in.\nTypeScript out."}
+    delay={150}
+    stagger={80}
+    class="text-[2.75rem] font-medium leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-7xl"
+  />
+
+  <div class="flex flex-col items-start gap-6 md:pb-1">
+    <SlideUpText
+      as="p"
+      text="NxtGo types your Next.js frontend from your route.go files. One command."
+      delay={450}
+      stagger={30}
+      class="max-w-sm text-pretty text-lg leading-relaxed text-muted"
+    />
+    <div class="rise" style="--d:750ms">
+      <Install />
+    </div>
+  </div>
+</section>

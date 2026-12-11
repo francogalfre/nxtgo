@@ -1,0 +1,15 @@
+---
+import CopyButton from "./CopyButton.astro";
+import { site } from "../../data/site";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className = "bg-card" } = Astro.props;
+---
+
+<div class={`flex h-12 items-center gap-4 rounded-full pl-5 pr-1.5 font-mono text-sm ${className}`}>
+  <span><span class="select-none text-faint">$</span> {site.install}</span>
+  <CopyButton value={site.install} class="h-9 rounded-full bg-elevated px-4 hover:bg-white/15" />
+</div>

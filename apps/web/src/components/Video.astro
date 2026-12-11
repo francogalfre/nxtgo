@@ -1,0 +1,38 @@
+---
+---
+
+<section class="container-page reveal" style="--d:200ms">
+  <video
+    class="block aspect-video w-full rounded-2xl bg-card sm:rounded-[2rem]"
+    autoplay
+    muted
+    loop
+    playsinline
+    preload="auto"
+    poster="/video/nxtgo-poster.jpg"
+    width="1920"
+    height="1080"
+    aria-label="NxtGo reads a route.go handler, runs npx nxtgo and generates a typed client"
+    data-onboarding
+  >
+    <source src="/video/nxtgo-demo.webm" type="video/webm" />
+    <source src="/video/nxtgo-demo.mp4" type="video/mp4" />
+  </video>
+</section>
+
+<script>
+  const video = document.querySelector<HTMLVideoElement>("[data-onboarding]");
+
+  if (video) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      video.removeAttribute("autoplay");
+      video.controls = true;
+      video.pause();
+    } else {
+      // Some browsers pause or skip autoplay, so ask again whenever the tab returns.
+      const play = () => void video.play().catch(() => (video.controls = true));
+      play();
+      document.addEventListener("visibilitychange", () => document.hidden || play());
+    }
+  }
+</script>

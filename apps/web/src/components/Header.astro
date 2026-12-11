@@ -1,0 +1,31 @@
+---
+import Logo from "./ui/Logo.astro";
+import { site } from "../data/site";
+
+const links = [
+  { href: "#demo", label: "Example" },
+  { href: "#features", label: "Features" },
+];
+---
+
+<header class="nav-drop sticky top-0 z-20 bg-background/85 backdrop-blur">
+  <div class="container-page flex h-[4.5rem] items-center justify-between">
+    <div class="nav-item" style="--d:150ms"><Logo /></div>
+    <nav class="flex items-center gap-1 text-sm text-muted">
+      {
+        links.map((link, index) => (
+          <a
+            href={link.href}
+            class="nav-item hidden rounded-full px-3.5 py-2 transition-all duration-300 ease-out hover:text-foreground sm:block"
+            style={`--d:${230 + index * 80}ms`}
+          >
+            {link.label}
+          </a>
+        ))
+      }
+      <div class="nav-item ml-2" style="--d:390ms">
+        <a href={site.github} target="_blank" rel="noreferrer" class="btn btn-solid h-9 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:opacity-90">GitHub</a>
+      </div>
+    </nav>
+  </div>
+</header>

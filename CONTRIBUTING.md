@@ -1,11 +1,15 @@
 # Contributing
 
-The source of truth is [documentation/](./documentation/). Start with [workflow.md](./documentation/workflow.md), [engineering.md](./documentation/engineering.md) and [code.md](./documentation/code.md).
+The source of truth is [documentation/](./apps/cli/documentation/). Start with [workflow.md](./apps/cli/documentation/workflow.md), [engineering.md](./apps/cli/documentation/engineering.md) and [code.md](./apps/cli/documentation/code.md).
+
+## Layout
+
+The CLI lives in [`apps/cli/`](./apps/cli/) (Go module), the landing page in [`apps/web/`](./apps/web/) (Astro). A [`go.work`](./go.work) at the root ties the workspace together.
 
 ## Setup
 
 1. Install Go 1.24 or later.
-2. `make setup` installs the git hooks. Dev tools are pinned in `tools/go.mod`, nothing else to install.
+2. `make -C apps/cli setup` installs the git hooks. Dev tools are pinned in `apps/cli/tools/go.mod`, nothing else to install.
 
 ## Branch and pull request flow
 
@@ -21,7 +25,7 @@ One line, no body, no footer: `type(scope): summary`, lowercase and imperative. 
 ## Checks
 
 ```bash
-make check
+make -C apps/cli check
 ```
 
 ## Security

@@ -1,0 +1,20 @@
+---
+import Logo from "./ui/Logo.astro";
+import { site } from "../data/site";
+---
+
+<footer class="container-page flex flex-col items-center gap-4 py-12 text-sm text-faint sm:flex-row sm:justify-between">
+  <div class="reveal"><Logo /></div>
+  <span class="reveal" style="--d:120ms">
+    Made by{" "}
+    <a
+      href={site.author.url}
+      target="_blank"
+      rel="noreferrer"
+      class="text-muted underline decoration-border underline-offset-4 transition-colors hover:text-foreground"
+    >
+      {site.author.name}
+    </a>
+  </span>
+  <a href={site.github} target="_blank" rel="noreferrer" class="reveal transition-colors duration-300 hover:text-foreground" style="--d:240ms">GitHub</a>
+</footer>

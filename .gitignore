@@ -1,6 +1,5 @@
 # Build outputs
-/bin/
-npm/platforms/*/bin/
+apps/cli/bin/
 dist/
 *.exe
 
@@ -8,9 +7,12 @@ dist/
 .env
 .env*.local
 
-# Node (npm wrapper, examples)
+# Node (npm wrapper, examples, landing page)
 node_modules
 *.tgz
+
+# Astro (landing page)
+.astro/
 
 # IDEs and editors
 .vscode/*
@@ -36,10 +38,14 @@ tmp
 .claude/settings.local.json
 
 # Next.js example app
-testdata/next/.next
-testdata/next/next-env.d.ts
-testdata/next/AGENTS.md
+apps/cli/testdata/next/.next
+apps/cli/testdata/next/next-env.d.ts
+apps/cli/testdata/next/AGENTS.md
 
 # Release binaries and the README copy for the npm packages
-npm/platforms/*/bin/
-npm/nxtgo/README.md
+apps/cli/npm/platforms/*/bin/
+apps/cli/npm/nxtgo/README.md
+
+# HyperFrames working files
+apps/web/video/.hyperframes/
+apps/web/video/renders/

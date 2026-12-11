@@ -5,4 +5,4 @@ skills-lock.json linguist-generated -diff
 tools/oxlint/anti-slop/** linguist-vendored
 
 # Golden files are compared byte for byte, so checkouts must never rewrite line endings.
-testdata/** text eol=lf
+apps/cli/testdata/** text eol=lf

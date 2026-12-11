@@ -5,24 +5,24 @@ pre-commit:
       run: test "$(git branch --show-current)" != "main" || (echo "Commit on a branch, never on main." && exit 1)
 
     - name: format
-      glob: "*.go"
-      run: make format
+      glob: "apps/cli/**/*.go"
+      run: make -C apps/cli format
       stage_fixed: true
 
     - name: lint
-      glob: "*.go"
-      run: make lint
+      glob: "apps/cli/**/*.go"
+      run: make -C apps/cli lint
 
     - name: em dash
       exclude:
         - ".agents/skills/**"
         - ".claude/skills/**"
         - "skills-lock.json"
-        - "tools/go.sum"
+        - "apps/cli/tools/go.sum"
       run: "! LC_ALL=C grep -l -F -e \"$(printf '\\342\\200\\224')\" {staged_files}"
 
     - name: file length
-      glob: "*.go"
+      glob: "apps/cli/**/*.go"
       run: "! wc -l {staged_files} | awk '$1 > 300 && $2 != \"total\" { print $2 \" has \" $1 \" lines (max 300)\" }' | grep ."
 
 commit-msg:
@@ -39,4 +39,4 @@ pre-push:
     - name: branch name
       run: git branch --show-current | grep -qE '^(feature|fix|refactor|documentation|chore|ci|test|perf)/[a-z0-9]+(-[a-z0-9]+)*$' || (echo "Branch must be <type>/<what-it-does>, for example feature/route-discovery." && exit 1)
     - name: test
-      run: make test
+      run: make -C apps/cli test

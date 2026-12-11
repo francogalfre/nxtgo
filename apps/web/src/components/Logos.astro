@@ -1,0 +1,28 @@
+---
+import SlideUpText from "./ui/SlideUpText.astro";
+
+const marks = [
+  { name: "Next.js", src: "/logos/nextjs.svg", width: 394, height: 80, class: "h-5 sm:h-6" },
+  { name: "Go", src: "/logos/go.svg", width: 207, height: 78, class: "h-7 sm:h-8" },
+];
+---
+
+<section class="container-page flex flex-col items-center gap-6 py-14 sm:py-16">
+  <SlideUpText as="p" text="Built for" class="text-sm text-faint" />
+  <ul class="flex items-center justify-center gap-14 sm:gap-20">
+    {
+      marks.map((mark, index) => (
+        <li class="reveal" style={`--d:${200 + index * 120}ms`}>
+          <img
+            src={mark.src}
+            alt={mark.name}
+            width={mark.width}
+            height={mark.height}
+            class={`mark w-auto ${mark.class}`}
+            loading="lazy"
+          />
+        </li>
+      ))
+    }
+  </ul>
+</section>
