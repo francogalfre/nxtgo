@@ -42,6 +42,12 @@ func TestBuild(t *testing.T) {
 			want:         map[string]string{"a.Error": "UsersIdError"},
 		},
 		{
+			name:         "a clashing name drops the route segments that repeat its first word",
+			declarations: []semantics.Declaration{structure("a", "apiError")},
+			routeNames:   map[string]string{"example.com/a": "/api/items"},
+			want:         map[string]string{"a.apiError": "ItemsApiError"},
+		},
+		{
 			name:         "identical recursive types are merged",
 			declarations: []semantics.Declaration{structure("a", "Node", reference("a", "Node")), structure("b", "Node", reference("b", "Node"))},
 			want:         map[string]string{"a.Node": "Node", "b.Node": "Node"},
