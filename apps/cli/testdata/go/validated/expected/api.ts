@@ -56,14 +56,20 @@ export interface UpdateOrderRequest {
 }
 
 export interface Routes {
-  "POST /api/orders": { body: CreateOrderRequest; response: Record<string, string> };
-  "PUT /api/orders/[id]": { params: { id: string }; query: { notify?: string }; body: UpdateOrderRequest; response: UpdateOrderRequest };
+  "POST /api/orders": { body: CreateOrderRequest; response: Record<string, string>; errors: { 400: string } };
+  "PUT /api/orders/[id]": { params: { id: string }; query: { notify?: string }; body: UpdateOrderRequest; response: UpdateOrderRequest; errors: { 400: string } };
 }
 
 type ResponseKind = "text" | "blob" | "none" | "text|json" | "blob|json";
 
 // How to read a successful response. Routes not listed here answer with JSON.
 const responseKinds: { [route: string]: ResponseKind | undefined } = {};
+
+// How to read an error body, by status. Statuses not listed here are parsed as JSON when possible, else text.
+const errorKinds: { [route: string]: { [status: number]: "text" | "json" } | undefined } = {
+  "POST /api/orders": { 400: "text" },
+  "PUT /api/orders/[id]": { 400: "text" },
+};
 
 // Routes that only accept multipart/form-data.
 const multipartRoutes: string[] = [];
@@ -113,7 +119,7 @@ export function createClient(options: RequestInit & { baseUrl?: string } = {}) {
     const response = await fetch(baseUrl + path, requestOf(key, defaults, sent));
 
     if (!response.ok) {
-      throw new ApiError(response.status, jsonOrText(await response.text()));
+      throw new ApiError(response.status, errorBody(key, response.status, await response.text()));
     }
 
     return (await read(response, responseKinds[key])) as ResponseOf<R>;
@@ -193,6 +199,15 @@ async function read(response: Response, kind: ResponseKind | undefined): Promise
   if (kind === "text|json") return jsonOrText(text);
 
   return text === "" ? undefined : JSON.parse(text);
+}
+
+function errorBody(route: string, status: number, text: string): unknown {
+  const kind = errorKinds[route]?.[status];
+
+  if (kind === "text") return text;
+  if (kind === "json") return JSON.parse(text);
+
+  return jsonOrText(text);
 }
 
 function jsonOrText(text: string): unknown {

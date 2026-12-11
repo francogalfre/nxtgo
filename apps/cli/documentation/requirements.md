@@ -113,7 +113,7 @@ export interface Routes {
 - Members, in order: `params`, `query`, `body`, `form`, `response`, `errors`. Only `response` is always there. Types are written inline; there are no per-method aliases.
 - `params` comes from the folder name, even when the handler does not read it: `[id]` is `id: string`, `[...slug]` is `slug: string[]`, `[[...slug]]` is `slug?: string[]`.
 - `response` is the union of the 2xx bodies, or `void` when none has a body. It adds `| undefined` when some 2xx responses have a body and others do not. `HEAD` is always `void`.
-- `errors` maps each other status to its body. A status that only answers with a `string`, as `http.Error` does, is left out, and so is a binary body.
+- `errors` maps each other status to its body. A status that answers with text, as `http.Error` does, is `string`; a binary body is left out.
 - `text/plain` bodies are `string`; binary bodies are `Blob`; redirects have no body.
 - Warnings in goldens (`expected/warnings.txt`) are two lines each: `<file> <METHOD>: <reason>`, then the fix indented by two spaces. The CLI adds its own prefix and colors on top.
 
@@ -127,7 +127,7 @@ Plain `fetch`, no dependencies, passes `tsc --strict` with the `dom` and `es2022
 - Params are URL encoded; each catch-all segment is encoded and joined with `/`; an absent optional catch-all drops the segment.
 - `body` is sent as JSON. `form` is sent as `URLSearchParams`, or as `FormData` when the route needs multipart or a value is a `Blob`.
 - A JSON route is parsed as JSON even if the handler set no `Content-Type`. A table in the file lists the routes that answer with text, a blob or nothing. A 204 is `undefined`.
-- A status that is not 2xx throws `ApiError` with `status` and `body` (parsed JSON when possible, else text).
+- A status that is not 2xx throws `ApiError` with `status` and `body`. The generated `errorKinds` table gives the kind of each error status: `"text"` stays a string even when it looks like JSON (`http.Error` writes `"123"` as text), `"json"` is parsed. A status that answers with both text and JSON has no entry, and so does a status the table does not know; both are parsed as JSON when possible, else text.
 
 ## 7. Zod schemas (optional)
 

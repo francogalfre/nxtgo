@@ -29,11 +29,11 @@ export interface Routes {
   "GET /files/[...path]": { params: { path: string[] }; response: string };
   "GET /health": { query: { plain?: string }; response: string | Health };
   "HEAD /health": { response: void };
-  "POST /items": { body: Item; response: Item };
+  "POST /items": { body: Item; response: Item; errors: { 400: string } };
   "POST /login": { form: { user?: string }; response: string };
   "GET /redirect": { response: void };
   "GET /search": { query: { query?: string; tag?: string | string[] }; response: { query: string; tags: string[] | null } };
-  "POST /upload": { form: { file?: Blob; name?: string }; response: string };
+  "POST /upload": { form: { file?: Blob; name?: string }; response: string; errors: { 400: string; 413: string } };
   "GET /users/[id]": { params: { id: string }; response: User; errors: { 404: ErrorBody } };
   "DELETE /users/[id]": { params: { id: string }; response: void };
 }
@@ -51,6 +51,13 @@ const responseKinds: { [route: string]: ResponseKind | undefined } = {
   "GET /redirect": "none",
   "POST /upload": "text",
   "DELETE /users/[id]": "none",
+};
+
+// How to read an error body, by status. Statuses not listed here are parsed as JSON when possible, else text.
+const errorKinds: { [route: string]: { [status: number]: "text" | "json" } | undefined } = {
+  "POST /items": { 400: "text" },
+  "POST /upload": { 400: "text", 413: "text" },
+  "GET /users/[id]": { 404: "json" },
 };
 
 // Routes that only accept multipart/form-data.
@@ -103,7 +110,7 @@ export function createClient(options: RequestInit & { baseUrl?: string } = {}) {
     const response = await fetch(baseUrl + path, requestOf(key, defaults, sent));
 
     if (!response.ok) {
-      throw new ApiError(response.status, jsonOrText(await response.text()));
+      throw new ApiError(response.status, errorBody(key, response.status, await response.text()));
     }
 
     return (await read(response, responseKinds[key])) as ResponseOf<R>;
@@ -183,6 +190,15 @@ async function read(response: Response, kind: ResponseKind | undefined): Promise
   if (kind === "text|json") return jsonOrText(text);
 
   return text === "" ? undefined : JSON.parse(text);
+}
+
+function errorBody(route: string, status: number, text: string): unknown {
+  const kind = errorKinds[route]?.[status];
+
+  if (kind === "text") return text;
+  if (kind === "json") return JSON.parse(text);
+
+  return jsonOrText(text);
 }
 
 function jsonOrText(text: string): unknown {

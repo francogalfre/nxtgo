@@ -8,6 +8,13 @@ var responseCases = map[string][]wantRoute{
 		{"api/invoice", map[string]wantMethod{"GET": {responses: []wantResponse{{kind: analyzer.KindBinary}}}}, nil},
 		{"api/legacy", map[string]wantMethod{"GET": {responses: []wantResponse{{status: 301, kind: analyzer.KindNone}}}}, nil},
 	},
+	"failures": {{"api/notes/[id]", map[string]wantMethod{"GET": {
+		responses: []wantResponse{
+			{typeOf: "Note"},
+			{status: 401, kind: analyzer.KindText},
+			{status: 404, kind: analyzer.KindText},
+		},
+	}}, nil}},
 	"statuses": {{"api/orders", map[string]wantMethod{"POST": {
 		body: "newOrder",
 		responses: []wantResponse{
