@@ -15,38 +15,22 @@ type Item struct {
 	Hint    string
 }
 
-const (
-	textIndent = "    "
-	maxWidth   = 72
-)
+const textIndent = "    "
 
-// Render prints each warning as a yellow mark and dim text, with the hint dim underneath.
-func Render(theme terminal.Theme, items []Item, width int) string {
+// Render prints each warning on one line, a yellow mark and dim text, with the hint dim on the next line.
+// Lines are never wrapped, so a sentence is never split by nxtgo.
+func Render(theme terminal.Theme, items []Item) string {
 	var out strings.Builder
 
-	lineWidth := min(width, maxWidth) - len(textIndent)
-
 	for _, item := range items {
-		for position, line := range terminal.WrapLines(location(item)+item.Message, lineWidth) {
-			out.WriteString(prefix(theme, position) + theme.Muted(line) + "\n")
-		}
+		out.WriteString("  " + theme.Warning("!") + " " + theme.Muted(location(item)+item.Message) + "\n")
 
-		for _, line := range terminal.WrapLines(item.Hint, lineWidth) {
-			if line != "" {
-				out.WriteString(textIndent + theme.Muted(line) + "\n")
-			}
+		if item.Hint != "" {
+			out.WriteString(textIndent + theme.Muted(item.Hint) + "\n")
 		}
 	}
 
 	return out.String()
-}
-
-func prefix(theme terminal.Theme, position int) string {
-	if position == 0 {
-		return "  " + theme.Warning("!") + " "
-	}
-
-	return textIndent
 }
 
 func location(item Item) string {
