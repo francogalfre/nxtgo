@@ -16,10 +16,12 @@ const (
 	KindBinary
 	// KindNone is a response without a body, such as a redirect.
 	KindNone
+	// KindUnknown is a body whose content type nxtgo cannot read.
+	KindUnknown
 )
 
 func (kind Kind) String() string {
-	return [...]string{"JSON", "Text", "Binary", "None"}[kind]
+	return [...]string{"JSON", "Text", "Binary", "None", "Unknown"}[kind]
 }
 
 type Field struct {

@@ -1,0 +1,2 @@
+app/api/raw/route.go GET: response content is unknown
+  set Content-Type with w.Header().Set before writing so nxtgo knows what is sent

@@ -12,6 +12,7 @@ import (
 var (
 	text         = semantics.Type{Kind: semantics.KindString}
 	blob         = semantics.Type{Kind: semantics.KindBlob}
+	unknownBody  = semantics.Type{Kind: semantics.KindUnknown}
 	repeatedText = semantics.Type{Kind: semantics.KindUnion, Items: []semantics.Type{
 		text, {Kind: semantics.KindArray, Items: []semantics.Type{text}},
 	}}

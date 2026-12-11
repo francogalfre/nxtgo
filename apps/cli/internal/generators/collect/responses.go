@@ -74,6 +74,8 @@ func (collector *Collector) bodyType(response analyzer.Response) semantics.Type 
 		return collector.Converter.Value(response.Value)
 	case analyzer.KindBinary:
 		return blob
+	case analyzer.KindUnknown:
+		return unknownBody
 	case analyzer.KindText, analyzer.KindNone:
 	}
 
@@ -108,7 +110,10 @@ func bodyKindOf(kinds successKinds) generators.BodyKind {
 }
 
 func responseMode(kinds successKinds) generators.ResponseMode {
-	json, plain, binary := kinds[analyzer.KindJSON], kinds[analyzer.KindText], kinds[analyzer.KindBinary]
+	// An unknown body is read as JSON when it parses, else as text.
+	json := kinds[analyzer.KindJSON] || kinds[analyzer.KindUnknown]
+	plain := kinds[analyzer.KindText] || kinds[analyzer.KindUnknown]
+	binary := kinds[analyzer.KindBinary]
 
 	switch {
 	case json && binary:
