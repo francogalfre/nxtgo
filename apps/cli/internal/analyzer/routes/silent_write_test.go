@@ -10,8 +10,8 @@ func TestWriteWithoutContentTypeIsUnknown(t *testing.T) {
 	w.Write([]byte("hello"))
 }`)
 
-	if got := responseTypes(route); len(got) != 0 {
-		t.Fatalf("got %v, want no response", got)
+	if got := responseTypes(route); !slices.Equal(got, []string{"Unknown:"}) {
+		t.Fatalf("got %v, want Unknown", got)
 	}
 
 	assertWarned(t, route, "Content-Type")
@@ -48,8 +48,8 @@ func TestContentTypeSetInBranchIsUnknownAfterwards(t *testing.T) {
 	w.Write([]byte("data"))
 }`)
 
-	if got := responseTypes(route); len(got) != 0 {
-		t.Fatalf("got %v, want no response", got)
+	if got := responseTypes(route); !slices.Equal(got, []string{"Unknown:"}) {
+		t.Fatalf("got %v, want Unknown", got)
 	}
 
 	assertWarned(t, route, "Content-Type")

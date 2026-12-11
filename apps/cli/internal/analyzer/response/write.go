@@ -54,6 +54,7 @@ func (current *scope) writeBytes(call *ast.CallExpr, textDefault bool) {
 	default:
 		current.warnAt(call, "response content is unknown",
 			"set Content-Type with w.Header().Set before writing so nxtgo knows what is sent")
+		current.addWithStatus(analyzer.KindUnknown, nil, call)
 	}
 }
 

@@ -115,6 +115,7 @@ export interface Routes {
 - `response` is the union of the 2xx bodies, or `void` when none has a body. It adds `| undefined` when some 2xx responses have a body and others do not. `HEAD` is always `void`.
 - `errors` maps each other status to its body. A status that answers with text, as `http.Error` does, is `string`; a binary body is left out.
 - `text/plain` bodies are `string`; binary bodies are `Blob`; redirects have no body.
+- A `w.Write` with no known Content-Type is `unknown` with a warning. The client reads it as JSON when it parses, else as text.
 - Warnings in goldens (`expected/warnings.txt`) are two lines each: `<file> <METHOD>: <reason>`, then the fix indented by two spaces. The CLI adds its own prefix and colors on top.
 
 ### Client
