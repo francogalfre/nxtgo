@@ -12,6 +12,8 @@ import (
 type site struct {
 	owner string
 	field string
+	// omitted is set for a field with omitempty or omitzero that holds a named type directly.
+	omitted bool
 }
 
 type Converter struct {
@@ -21,6 +23,10 @@ type Converter struct {
 	log          *[]event
 	localNames   map[*types.TypeName]string
 	localUsed    map[semantics.Key]bool
+	// enumMembers holds the constant values of each string enum, without the zero value.
+	enumMembers map[semantics.Key][]string
+	// zeroValues marks the enums whose zero value a serialized use can hold.
+	zeroValues map[semantics.Key]bool
 }
 
 func New() *Converter {
@@ -29,6 +35,8 @@ func New() *Converter {
 		logs:         make(map[semantics.Key][]event),
 		localNames:   make(map[*types.TypeName]string),
 		localUsed:    make(map[semantics.Key]bool),
+		enumMembers:  make(map[semantics.Key][]string),
+		zeroValues:   make(map[semantics.Key]bool),
 	}
 	converter.log = &converter.pending
 
@@ -37,7 +45,13 @@ func New() *Converter {
 
 // Declaration returns a named type collected by an earlier conversion.
 func (converter *Converter) Declaration(key semantics.Key) semantics.Declaration {
-	return *converter.declarations[key]
+	declaration := *converter.declarations[key]
+
+	if values, isEnum := converter.enumMembers[key]; isEnum {
+		declaration.Alias = enumUnion(values, converter.zeroValues[key])
+	}
+
+	return declaration
 }
 
 func (converter *Converter) convert(goType types.Type, at site) semantics.Type {
