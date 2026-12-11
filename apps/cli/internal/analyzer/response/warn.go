@@ -68,7 +68,7 @@ func (current *scope) warnAt(node ast.Node, message string, hint string) {
 
 func unknownHint(frame *flow.Frame, expr ast.Expr, sink *ast.CallExpr) string {
 	typeName := "unknown"
-	suggestion := "annotate the handler"
+	suggestion := "pass a struct or a map literal with concrete values instead"
 
 	if expr != nil {
 		if t := frame.Type(expr); t != nil {
@@ -77,7 +77,7 @@ func unknownHint(frame *flow.Frame, expr ast.Expr, sink *ast.CallExpr) string {
 
 		tracedFrame, traced := frame.Trace(expr)
 		if origin, ok := traced.(*ast.CallExpr); ok && tracedFrame.Callee(origin) != nil {
-			suggestion = "return a concrete type from " + tracedFrame.Callee(origin).Name() + " or annotate the handler"
+			suggestion = "return a concrete type from " + tracedFrame.Callee(origin).Name() + " instead"
 		}
 	}
 

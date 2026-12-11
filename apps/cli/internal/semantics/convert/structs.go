@@ -45,7 +45,7 @@ func (converter *Converter) quoted(goType types.Type, at site) semantics.Type {
 	if _, isParam := types.Unalias(target).(*types.TypeParam); isParam {
 		converter.warn(semantics.Warning{
 			Message: describe(at) + " is unknown",
-			Hint:    "the ,string option on a type parameter depends on the type argument; annotate the handler",
+			Hint:    "the ,string option on a type parameter depends on the type argument; use a concrete type argument instead",
 		})
 
 		return semantics.Type{Kind: semantics.KindUnknown}

@@ -74,7 +74,7 @@ func (converter *Converter) convert(goType types.Type, at site) semantics.Type {
 func (converter *Converter) unsupported(goType types.Type, at site) {
 	converter.warn(semantics.Warning{
 		Message: describe(at) + " is unknown",
-		Hint:    goType.String() + " cannot be encoded as JSON; use a supported type or annotate the handler",
+		Hint:    goType.String() + " cannot be encoded as JSON; use a struct, map, slice or basic type instead",
 	})
 }
 
