@@ -1,0 +1,29 @@
+---
+import SlideUpText from "./ui/SlideUpText.astro";
+import Install from "./ui/Install.astro";
+import { site } from "../data/site";
+---
+
+<section class="container-page py-14 sm:py-20">
+  <div class="card reveal flex flex-col items-center gap-7 px-5 py-16 text-center sm:py-24">
+    <SlideUpText as="h2" text="Get NxtGo" class="section-title" />
+    <SlideUpText
+      as="p"
+      text="Run it inside your Next.js project. It asks a few questions the first time."
+      stagger={25}
+      class="max-w-sm text-muted"
+    />
+    <div class="flex flex-wrap items-center justify-center gap-3">
+      <div class="reveal" style="--d:200ms">
+        <Install class="bg-background" />
+      </div>
+      <a
+        href={site.github}
+        target="_blank"
+        rel="noreferrer"
+        class="btn btn-solid reveal h-12 px-6"
+        style="--d:320ms"
+      >View on GitHub</a>
+    </div>
+  </div>
+</section>

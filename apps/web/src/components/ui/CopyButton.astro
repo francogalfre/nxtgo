@@ -12,7 +12,7 @@ const { value, label = "Copy", class: className = "" } = Astro.props;
   type="button"
   data-copy={value}
   aria-label="Copy to clipboard"
-  class={`group inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted transition-colors hover:text-foreground ${className}`}
+  class={`group inline-flex items-center justify-center gap-1.5 text-xs font-medium text-muted transition-all duration-300 ease-out hover:text-foreground ${className}`}
 >
   <svg
     class="copy-icon h-3.5 w-3.5"

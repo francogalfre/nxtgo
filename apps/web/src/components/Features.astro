@@ -1,33 +1,107 @@
 ---
-import Container from "./ui/Container.astro";
-import { features } from "../data/site";
+import SlideUpText from "./ui/SlideUpText.astro";
+import Window from "./ui/Window.astro";
+import { highlight } from "../lib/highlight";
+import { features } from "../data/features";
+
+// Terminal lines: "$ " starts a command, "✓" a success line, anything else is output.
+function terminalLines(code: string) {
+  return code.split("\n").map((line) => {
+    if (line.startsWith("$ ")) return { kind: "prompt", text: line.slice(2) };
+    if (line.startsWith("✓")) return { kind: "ok", text: line.slice(1).trimStart() };
+    return { kind: "out", text: line };
+  });
+}
 ---
 
-<section id="features" class="border-t border-border py-24 sm:py-32">
-  <Container>
-    <div class="mx-auto max-w-2xl text-center" data-reveal>
-      <h2
-        class="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl md:text-5xl"
-      >
-        Everything your routes need, nothing you have to write.
-      </h2>
-    </div>
+<section id="features" class="container-page py-14 sm:py-20">
+  <SlideUpText as="h2" text="Everything your frontend needs" class="section-title" />
 
-    <div
-      class="mx-auto mt-16 grid max-w-4xl grid-cols-1 gap-x-14 gap-y-12 sm:grid-cols-2"
-    >
-      {
-        features.map((feature, index) => (
-          <div data-reveal style={`--reveal-delay:${(index % 2) * 90}ms`}>
-            <h3 class="text-base font-semibold tracking-tight text-foreground">
-              {feature.title}
-            </h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-muted">
-              {feature.description}
-            </p>
+  <ul class="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2">
+    {
+      features.map((feature) => (
+        <li class="feature-card card reveal flex min-w-0 flex-col p-3">
+          <div class="flex flex-col px-4 pb-6 pt-4 sm:min-h-32">
+            <SlideUpText as="h3" text={feature.title} class="text-xl font-medium tracking-tight" />
+            <SlideUpText as="p" text={feature.text} stagger={18} class="mt-2 text-[15px] leading-relaxed text-muted" />
           </div>
-        ))
-      }
-    </div>
-  </Container>
+          <div class="stage feature-stage flex h-72 items-center justify-center p-3 sm:p-6">
+            <Window title={feature.file}>
+              {feature.lang ? (
+                <pre class="code flex-1 overflow-hidden whitespace-pre-wrap break-words px-4 py-3 font-mono text-[11px] leading-[1.7] text-muted sm:text-xs"><code set:html={highlight(feature.code, feature.lang)} /></pre>
+              ) : (
+                <div class="terminal flex-1 overflow-hidden px-4 py-3 font-mono">
+                  {terminalLines(feature.code).map((line) => (
+                    <span class="block whitespace-pre-wrap">
+                      {line.kind === "prompt" && (
+                        <>
+                          <span class="text-accent">$</span> <span class="text-foreground">{line.text}</span>
+                        </>
+                      )}
+                      {line.kind === "ok" && (
+                        <>
+                          <span class="text-accent">✓</span> <span class="text-muted">{line.text}</span>
+                        </>
+                      )}
+                      {line.kind === "out" && <span class="text-muted">{line.text || " "}</span>}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </Window>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
 </section>
+
+<style>
+  .code code {
+    font-feature-settings: "liga" 0, "calt" 0;
+  }
+
+  .terminal {
+    font-size: 12.5px;
+    line-height: 1.8;
+    font-feature-settings: "liga" 0, "calt" 0;
+    font-variant-ligatures: none;
+  }
+  @media (max-width: 639px) {
+    .terminal {
+      font-size: 10px;
+      line-height: 1.7;
+    }
+  }
+
+  .feature-card {
+    transition: background-color 0.6s ease-out;
+  }
+  .feature-card:hover {
+    background: #272831;
+  }
+
+  .feature-stage {
+    position: relative;
+    overflow: hidden;
+  }
+  .feature-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: inherit;
+    border-radius: inherit;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .feature-stage::before {
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .feature-card:hover .window {
+      transform: translateY(-6px) scale(1.03);
+    }
+    .feature-card:hover .feature-stage::before {
+      transform: scale(1.08);
+    }
+  }
+</style>

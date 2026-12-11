@@ -6,28 +6,4 @@ interface Props {
 const { href = "/" } = Astro.props;
 ---
 
-<a
-  href={href}
-  class="group inline-flex items-center gap-2.5 font-semibold tracking-tight text-foreground"
->
-  <span
-    class="flex h-7 w-7 items-center justify-center rounded-lg border border-border-strong bg-background"
-  >
-    <svg width="15" height="15" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <path
-        d="M12 11l5 5-5 5"
-        stroke="#0891b2"
-        stroke-width="2.5"
-        stroke-linecap="round"
-        stroke-linejoin="round"></path>
-      <path
-        d="M18 22h4"
-        stroke="#09090b"
-        stroke-width="2.5"
-        stroke-linecap="round"></path>
-    </svg>
-  </span>
-  <span class="font-mono text-[15px] font-semibold">
-    nxt<span class="text-accent">go</span>
-  </span>
-</a>
+<a href={href} class="text-[19px] font-semibold tracking-[-0.03em] text-foreground transition-all duration-300 ease-out hover:opacity-80">NxtGo</a>

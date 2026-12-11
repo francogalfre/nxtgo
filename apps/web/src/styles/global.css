@@ -1,43 +1,45 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #ffffff;
-  --color-surface: #fafafa;
-  --color-elevated: #f4f4f5;
-  --color-border: #e8e8ec;
-  --color-border-strong: #d4d4d8;
-  --color-foreground: #09090b;
-  --color-muted: #52525b;
-  --color-faint: #a1a1aa;
-  --color-accent: #0e7490;
-  --color-accent-dim: rgb(8 145 178 / 0.12);
+  /* Palette taken from oxc.rs (dark): primary, slate, nickel, grey, aqua. */
+  --color-background: #16171d;
+  --color-surface: #14121a;
+  --color-card: #1f2028;
+  --color-midnight: #0c0912;
+  --color-elevated: rgb(255 255 255 / 0.08);
+  --color-border: rgb(255 255 255 / 0.08);
+  --color-border-strong: rgb(255 255 255 / 0.16);
+  --color-foreground: #ffffff;
+  --color-muted: rgb(255 255 255 / 0.7);
+  --color-faint: #867e8e;
+  --color-accent: #32f3e9;
+  --color-accent-dim: rgb(50 243 233 / 0.1);
 
-  /* Dark code surfaces sit on the light page, like a terminal in the docs. */
-  --color-code: #0d1117;
-  --color-code-border: #21262d;
-  --color-code-panel: #161b22;
-
-  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  /* oxc.rs uses Inter for text; its headings and mono are licensed fonts. */
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+:root {
+  --spring: linear(0, 0.06 3%, 0.22 7%, 0.45 12%, 0.68 18%, 0.86 25%, 0.97 32%, 1.025 40%, 1.035 47%, 1.02 57%, 1.005 70%, 1);
 }
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    color-scheme: dark;
     scroll-padding-top: 5rem;
   }
 
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    min-width: 320px;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    font-feature-settings: "ss01" on, "cv11" on;
+    font-feature-settings: "cv11" on, "ss03" on;
   }
 
   ::selection {
     background-color: var(--color-accent-dim);
-    color: var(--color-foreground);
   }
 
   :focus-visible {
@@ -45,67 +47,129 @@
     outline-offset: 2px;
     border-radius: 4px;
   }
-
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: rgb(0 0 0 / 0.2) transparent;
-  }
-  *::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  *::-webkit-scrollbar-thumb {
-    background: rgb(0 0 0 / 0.16);
-    border: 3px solid transparent;
-    background-clip: padding-box;
-    border-radius: 8px;
-  }
-  *::-webkit-scrollbar-track {
-    background: transparent;
-  }
 }
 
-/* Reveal-on-scroll, driven by Motion's inView. Hidden only when JS is present
-   and the user has not asked for reduced motion; otherwise content stays visible. */
-[data-reveal] {
-  transition:
-    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-  transition-delay: var(--reveal-delay, 0ms);
-  will-change: opacity, transform;
+/* Word-by-word slide up (see SlideUpText.astro). */
+.slide-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* Room for descenders so the mask does not clip them. */
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
 }
-
+.slide-word { display: inline-block; }
 @media (prefers-reduced-motion: no-preference) {
-  html.js [data-reveal]:not(.revealed),
-  html.js [data-hero-item] {
+  html.js .slide-word {
+    transform: translateY(115%);
+    transition: transform 0.7s cubic-bezier(0.625, 0.05, 0, 1) var(--d, 0ms);
+  }
+  html.js .is-in .slide-word { transform: none; }
+
+  /* Navbar: the bar drops in, then its items follow from left to right. */
+  .nav-drop { animation: nav-drop 0.9s var(--spring) both; }
+  .nav-item { animation: nav-item 0.9s var(--spring) var(--d, 0ms) both; }
+}
+@keyframes nav-drop {
+  from { transform: translateY(-100%); }
+}
+@keyframes nav-item {
+  from { opacity: 0; transform: translate(-10px, -16px); }
+}
+
+/* The colored backdrop of the video, reused behind code windows. */
+.stage {
+  border-radius: 1.25rem;
+  background: url("/video/backdrop.jpg") center / cover;
+}
+.window { transition: transform 0.6s var(--spring); }
+li:hover .window { transform: translateY(-4px); }
+
+/* Hero entrance: one staggered rise. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: var(--d, 0ms);
+  }
+}
+@keyframes rise {
+  from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(12px);
   }
 }
 
 /* Copy-to-clipboard feedback. */
-[data-copy][data-copied] .copy-icon,
-[data-copy][data-copied] .copy-label {
+[data-copy][data-copied] .copy-icon {
   display: none;
 }
 [data-copy][data-copied] .check-icon {
   display: inline-flex;
 }
 
-/* Syntax tokens for the dark code surfaces. */
-.tok-comment {
-  color: #8b949e;
-  font-style: italic;
+/* Syntax tokens. */
+.tok-comment { color: #867e8e; }
+.tok-string { color: #22ff73; }
+.tok-keyword { color: #b39aff; }
+.tok-type { color: #ffffff; font-weight: 500; }
+.tok-number { color: #32f3e9; }
+
+.container-page {
+  width: min(70rem, 100% - 2.5rem);
+  margin-inline: auto;
 }
-.tok-string {
-  color: #7ee787;
+
+.card {
+  border-radius: 1.75rem;
+  background: var(--color-card);
 }
-.tok-keyword {
-  color: #22d3ee;
+
+.section-title {
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(1.875rem, 4vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
 }
-.tok-type {
-  color: #e6edf3;
+
+.btn {
+  display: inline-flex;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding-inline: 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  background: var(--color-elevated);
+  color: #fff;
+  transition: transform 0.4s var(--spring), opacity 0.3s;
 }
-.tok-number {
-  color: #f0a05a;
+.btn:hover { transform: translateY(-1px); opacity: 0.9; }
+.btn-solid { background: #fff; color: #16171d; }
+
+/* Logos: monochrome marks, brighter on hover. */
+.mark { opacity: 0.55; transition: opacity 0.4s ease; }
+.mark:hover { opacity: 1; }
+
+/* Scroll reveal: each element plays once when it enters the view (see Layout.astro).
+   "backwards" fill keeps the end state out of the cascade, so hover transforms still work. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .reveal:not(.is-revealed) {
+    opacity: 0;
+  }
+  .reveal.is-revealed {
+    animation: reveal 0.8s var(--spring) var(--d, 0ms) backwards;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
 }
