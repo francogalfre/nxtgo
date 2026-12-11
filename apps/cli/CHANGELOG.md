@@ -2,14 +2,6 @@
 
 Version 0.x until `route.go` stops being experimental in Next.js. Changing the names of generated types is a breaking change.
 
-## 0.2.0 (unreleased)
-
-- **Breaking:** the output is no longer one folder per route. nxtgo writes `api.ts` and, with Zod on, `api.zod.ts`. The `<METHOD>Query`, `<METHOD>Body`, `<METHOD>Response` and `Params` exports are gone: use `Routes["METHOD /path"]` or `ResponseOf<"METHOD /path">`. Old generated files are deleted on the next run.
-- Typed fetch client in `api.ts`, with no dependencies: `api`, `createClient` (with `baseUrl`) and `ApiError`.
-- Form fields and file uploads read in `POST`, `PUT` and `PATCH` handlers are typed as `form`.
-- `netip.Addr` is `string` and `*big.Int` is `number`.
-- nxtgo refuses to overwrite a file that does not start with its header.
-
 ## 0.1.0
 
 First release.
