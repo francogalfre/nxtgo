@@ -11,9 +11,12 @@ const panels = [
 
 <section id="demo" class="container-page pt-24 pb-14 sm:pt-36 sm:pb-20" data-demo>
   <SlideUpText as="h2" text="One handler in, one file out" class="section-title" />
-  <p class="mx-auto mt-4 max-w-xl text-center text-balance text-muted">
-    NxtGo reads your Go handler and writes the matching TypeScript.
-  </p>
+  <SlideUpText
+    as="p"
+    text="NxtGo reads your Go handler and writes the matching TypeScript."
+    stagger={22}
+    class="mx-auto mt-4 max-w-xl text-center text-balance text-muted"
+  />
 
   <div class="card mt-10 overflow-hidden">
     <div class="flex items-center justify-between gap-4 border-b border-border px-5 py-3.5 font-mono text-[13px]">
