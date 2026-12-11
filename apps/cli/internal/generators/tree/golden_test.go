@@ -65,6 +65,8 @@ func generateCaseWith(t *testing.T, name string, version zod.Version) generators
 		t.Fatal(err)
 	}
 
+	program.SkipBrokenRoutes(loaded)
+
 	var extra []*types.Package
 
 	if _, err := os.Stat(filepath.Join(corpusRoot(), name, "scope-all")); err == nil {

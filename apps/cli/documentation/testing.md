@@ -31,10 +31,11 @@ testdata/
 
 Each case is a self-contained mini project in `testdata/go/<case>/`, with one-word names: `direct`, `unmarshal`, `helpers`, `generics`, `maps`, `locations`, `dynamic`, `statuses`, `nonjson`, `anonymous`, `marshalers` and `unresolvable`, in the order of the list above.
 
-Two cases cover the single-file output:
+Three cases cover the single-file output and failures:
 
 - `client`: every shape the typed client handles. `usage.ts` holds calls that must compile and calls marked `@ts-expect-error` that must not. `runtime.mjs` runs the generated client in Node with a stubbed `fetch`.
 - `forms`: form fields and file uploads, and `FormValue` staying a query param in `GET`.
+- `broken`: a route that fails to load is skipped with a warning while the good route still generates.
 
 ```
 testdata/go/<case>/

@@ -19,7 +19,11 @@ import (
 func copyExampleApp(t *testing.T, destination string) {
 	t.Helper()
 
-	source := filepath.Join("..", "..", "testdata", "next")
+	copyTree(t, filepath.Join("..", "..", "testdata", "next"), destination)
+}
+
+func copyTree(t *testing.T, source, destination string) {
+	t.Helper()
 
 	err := filepath.WalkDir(source, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {

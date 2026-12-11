@@ -128,7 +128,7 @@ func TestWatchKeepsRunningAfterATypeError(t *testing.T) {
 	}
 
 	writeProjectFile(t, route, string(source)+"\nvar brokenValue int = \"text\"\n")
-	eventually(t, "the error line", func() bool { return strings.Contains(output.String(), "✗") })
+	eventually(t, "the skipped route warning", func() bool { return strings.Contains(output.String(), "route skipped") })
 
 	writeProjectFile(t, route, strings.Replace(string(source), "Body   string", "AfterFix string `json:\"afterFix\"`\n\tBody   string", 1))
 	eventually(t, "the regeneration after the fix", func() bool { return fileContains(generated, "afterFix") })
