@@ -7,8 +7,8 @@ export interface Profile {
 
 export interface Routes {
   "GET /api/profile": { query: { name?: string }; response: Profile };
-  "POST /api/profile": { query: { preview?: string }; form: { email?: string; name?: string }; response: Profile };
-  "POST /api/upload": { form: { file?: Blob; name?: string }; response: string };
+  "POST /api/profile": { query: { preview?: string }; form: { email?: string; name?: string }; response: Profile; errors: { 400: string } };
+  "POST /api/upload": { form: { file?: Blob; name?: string }; response: string; errors: { 400: string; 413: string } };
 }
 
 type ResponseKind = "text" | "blob" | "none" | "text|json" | "blob|json";

@@ -18,7 +18,7 @@ export interface ValidationError {
 }
 
 export interface Routes {
-  "POST /api/orders": { body: NewOrder; response: Order; errors: { 422: ValidationError[] } };
+  "POST /api/orders": { body: NewOrder; response: Order; errors: { 400: string; 422: ValidationError[] } };
 }
 
 type ResponseKind = "text" | "blob" | "none" | "text|json" | "blob|json";

@@ -29,11 +29,11 @@ export interface Routes {
   "GET /files/[...path]": { params: { path: string[] }; response: string };
   "GET /health": { query: { plain?: string }; response: string | Health };
   "HEAD /health": { response: void };
-  "POST /items": { body: Item; response: Item };
+  "POST /items": { body: Item; response: Item; errors: { 400: string } };
   "POST /login": { form: { user?: string }; response: string };
   "GET /redirect": { response: void };
   "GET /search": { query: { query?: string; tag?: string | string[] }; response: { query: string; tags: string[] | null } };
-  "POST /upload": { form: { file?: Blob; name?: string }; response: string };
+  "POST /upload": { form: { file?: Blob; name?: string }; response: string; errors: { 400: string; 413: string } };
   "GET /users/[id]": { params: { id: string }; response: User; errors: { 404: ErrorBody } };
   "DELETE /users/[id]": { params: { id: string }; response: void };
 }

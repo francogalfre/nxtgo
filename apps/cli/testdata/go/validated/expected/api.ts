@@ -56,8 +56,8 @@ export interface UpdateOrderRequest {
 }
 
 export interface Routes {
-  "POST /api/orders": { body: CreateOrderRequest; response: Record<string, string> };
-  "PUT /api/orders/[id]": { params: { id: string }; query: { notify?: string }; body: UpdateOrderRequest; response: UpdateOrderRequest };
+  "POST /api/orders": { body: CreateOrderRequest; response: Record<string, string>; errors: { 400: string } };
+  "PUT /api/orders/[id]": { params: { id: string }; query: { notify?: string }; body: UpdateOrderRequest; response: UpdateOrderRequest; errors: { 400: string } };
 }
 
 type ResponseKind = "text" | "blob" | "none" | "text|json" | "blob|json";

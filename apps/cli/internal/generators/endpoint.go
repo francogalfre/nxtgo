@@ -27,7 +27,7 @@ type Endpoint struct {
 	// Success holds the bodies of the 2xx responses; MayBeEmpty means one 2xx response has no body.
 	Success    []semantics.Type
 	MayBeEmpty bool
-	// Failures is sorted by status and only lists statuses with a body that is not plain text.
+	// Failures is sorted by status and lists every non-2xx status with a body, text included.
 	Failures  []Failure
 	Mode      ResponseMode
 	Multipart bool

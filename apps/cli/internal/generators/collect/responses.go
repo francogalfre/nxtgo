@@ -43,7 +43,7 @@ func (collector *Collector) addResponses(endpoint *generators.Endpoint, method a
 		}
 	}
 
-	endpoint.Failures = typedFailures(failures)
+	endpoint.Failures = sortedFailures(failures)
 	endpoint.Mode = responseMode(kinds)
 	endpoint.MayBeEmpty = kinds[analyzer.KindNone] && len(endpoint.Success) > 0
 
@@ -65,15 +65,10 @@ func (collector *Collector) bodyType(response analyzer.Response) semantics.Type 
 	return text
 }
 
-// typedFailures drops the statuses that only answer with a string, as http.Error does.
-func typedFailures(byStatus map[int][]semantics.Type) []generators.Failure {
+func sortedFailures(byStatus map[int][]semantics.Type) []generators.Failure {
 	var failures []generators.Failure
 
 	for status, bodies := range byStatus {
-		if len(bodies) == 1 && bodies[0].Kind == semantics.KindString {
-			continue
-		}
-
 		failures = append(failures, generators.Failure{Status: status, Bodies: bodies})
 	}
 
