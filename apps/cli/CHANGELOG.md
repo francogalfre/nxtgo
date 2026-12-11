@@ -2,6 +2,13 @@
 
 Version 0.x until `route.go` stops being experimental in Next.js. Changing the names of generated types is a breaking change.
 
+## [0.2.1](https://github.com/francogalfre/nxtgo/compare/v0.2.0...v0.2.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **npm:** copy the readme from the repository root ([#28](https://github.com/francogalfre/nxtgo/issues/28)) ([5a8d1a9](https://github.com/francogalfre/nxtgo/commit/5a8d1a906a40fcd267e718938e0f970e54ecf71b))
+
 ## [0.2.0](https://github.com/francogalfre/nxtgo/compare/v0.1.1...v0.2.0) (2026-12-11)
 
 
