@@ -81,7 +81,7 @@ func (set *Set) assign(kept []semantics.Declaration, routeNames map[string]strin
 // prefix is the route of a type declared in a route folder, and its package name otherwise.
 func prefix(declaration semantics.Declaration, routeNames map[string]string) string {
 	if route, ok := routeNames[declaration.Package]; ok {
-		return Pascal(route)
+		return Pascal(routeQualifier(route, declaration.Name))
 	}
 
 	return Pascal(declaration.PackageName)
