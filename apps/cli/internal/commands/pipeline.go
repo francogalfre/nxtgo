@@ -2,10 +2,10 @@ package commands
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"go/types"
 	"os"
+	"strings"
 
 	"github.com/francogalfre/nxtgo/internal/analyzer"
 	analyzeroutes "github.com/francogalfre/nxtgo/internal/analyzer/routes"
@@ -50,8 +50,11 @@ func (run *pipeline) typeCheck(ctx context.Context) (string, error) {
 		return "", err
 	}
 
-	if err := loadProblems(loaded); err != nil {
-		return "", err
+	skipped := program.SkipBrokenRoutes(loaded)
+	run.discovered = append(run.discovered, skipped...)
+
+	if len(loaded.Routes) == 0 && len(skipped) > 0 {
+		return "", noRouteLoadsError(skipped)
 	}
 
 	run.loaded = loaded
@@ -116,21 +119,14 @@ func schemaVersion(settings configuration.Config) zod.Version {
 	return zod.VersionOf(packagejson.DependencyVersion(projectRoot, "zod"))
 }
 
-// loadProblems joins the errors of every route, so one run shows them all.
-func loadProblems(loaded *loader.Program) error {
-	var problems []error
-
-	for _, route := range loaded.Routes {
-		for _, routeErr := range route.Errors {
-			problems = append(problems, fmt.Errorf("route %s: %w", route.Route.OutputPath, routeErr))
-		}
+// noRouteLoadsError stops the run when every route was skipped, so the existing types are not wiped.
+func noRouteLoadsError(skipped []discovery.Warning) error {
+	messages := make([]string, 0, len(skipped))
+	for _, warning := range skipped {
+		messages = append(messages, warning.Directory+": "+warning.Message)
 	}
 
-	if len(problems) == 0 {
-		return nil
-	}
-
-	return fmt.Errorf("cannot load the Go code, fix these errors and run nxtgo again:\n%w", errors.Join(problems...))
+	return fmt.Errorf("no route could be loaded, nothing was written:\n%s", strings.Join(messages, "\n"))
 }
 
 func requireDirectory(path string) error {
