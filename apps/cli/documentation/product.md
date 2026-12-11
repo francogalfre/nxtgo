@@ -66,7 +66,7 @@ The client is plain `fetch` with no dependencies. `createClient({ baseUrl })` is
 | Code | Meaning |
 | --- | --- |
 | 0 | Success, `--version`, or `--help` |
-| 1 | Runtime failure (missing folder, Go toolchain or module that cannot load, unreadable `package.json`), no route loads at all, or `--check` found differences |
+| 1 | Runtime failure (missing folder, Go toolchain or module that cannot load, unreadable `package.json`), no route loads at all, `--check` found differences, or `--check` skipped a route |
 | 2 | Usage error (unknown flag, unexpected argument, `--zod` with `--no-zod`, `--watch` with `--check`) |
 | 130 | The user cancelled the wizard with ctrl+c; nothing was written |
 
@@ -125,7 +125,7 @@ nxtgo  12 routes, 31 types generated in 0.4s
         report.Doc has a custom MarshalJSON; add it to the known types or annotate the handler
 ```
 
-A route whose Go code does not load (for example an import that no module provides) is skipped with a warning that names its folder and the failing import. The other routes are generated as usual and the exit code stays 0, so `predev` and `prebuild` still run. Only when no route loads does the run fail with exit code 1 and write nothing.
+A route whose Go code does not load (for example an import that no module provides) is skipped with a warning that names its folder and the failing import. The other routes are generated as usual and the exit code stays 0, so `predev` and `prebuild` still run. `--check` exits 1 in that case, because the types in the output folder are incomplete and CI must fail. Only when no route loads does the run fail with exit code 1 and write nothing.
 
 ## Ease of use principles
 

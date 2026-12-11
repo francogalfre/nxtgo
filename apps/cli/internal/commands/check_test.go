@@ -132,6 +132,31 @@ func TestWatchWithCheckIsAUsageError(t *testing.T) {
 	}
 }
 
+func TestCheckFailsWhenARouteIsSkipped(t *testing.T) {
+	project := t.TempDir()
+	copyTree(t, filepath.Join("..", "..", "testdata", "go", "broken"), project)
+	t.Chdir(project)
+
+	if err := os.WriteFile("package.json", []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	var standardOutput, standardError bytes.Buffer
+
+	code := Run([]string{"--check", "--in", "app", "--out", "types/go"}, &standardOutput, &standardError, "1.2.3")
+
+	if code != exitFailure {
+		t.Fatalf("exit code = %d, want %d", code, exitFailure)
+	}
+
+	output := standardOutput.String() + standardError.String()
+	for _, want := range []string{"example.com/nothere/missing", "route skipped", "incomplete"} {
+		if !strings.Contains(output, want) {
+			t.Errorf("output misses %q: %s", want, output)
+		}
+	}
+}
+
 func mustAge(t *testing.T, path string) (past time.Time) {
 	t.Helper()
 

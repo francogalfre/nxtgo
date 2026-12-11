@@ -30,6 +30,7 @@ type pipeline struct {
 	analyzed   []analyzer.Route
 	result     generators.Result
 	removed    int
+	skipped    int
 }
 
 func (run *pipeline) find() (string, error) {
@@ -52,6 +53,7 @@ func (run *pipeline) typeCheck(ctx context.Context) (string, error) {
 
 	skipped := program.SkipBrokenRoutes(loaded)
 	run.discovered = append(run.discovered, skipped...)
+	run.skipped = len(skipped)
 
 	if len(loaded.Routes) == 0 && len(skipped) > 0 {
 		return "", noRouteLoadsError(skipped)
