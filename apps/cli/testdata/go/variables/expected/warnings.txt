@@ -1,0 +1,4 @@
+app/api/items/route.go DELETE: Next ignores handlers declared as variables
+  declare it as func DELETE(w http.ResponseWriter, r *http.Request)
+app/api/items/route.go PUT: Next ignores handlers declared as variables
+  declare it as func PUT(w http.ResponseWriter, r *http.Request)

@@ -19,7 +19,9 @@ type Handler struct {
 
 type Warning struct {
 	Position token.Position
+	Method   string
 	Message  string
+	Hint     string
 }
 
 type Route struct {
