@@ -9,10 +9,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/francogalfre/nxtgo/actions/workflows/check.yml"><img src="https://shieldcn.dev/github/ci/francogalfre/nxtgo.svg?workflow=check.yml&branch=main&variant=secondary&mode=dark&font=geist" alt="CI status" /></a>
-  <a href="LICENSE"><img src="https://shieldcn.dev/github/license/francogalfre/nxtgo.svg?logo=lu:Scale&variant=secondary&mode=dark&font=geist" alt="MIT license" /></a>
-  <a href="https://github.com/francogalfre/nxtgo/stargazers"><img src="https://shieldcn.dev/github/stars/francogalfre/nxtgo.svg?variant=secondary&mode=dark&font=geist" alt="GitHub stars" /></a>
-  <br />
   <img src="https://shieldcn.dev/badge/Go-1.24%2B.svg?logo=go&variant=secondary&mode=dark&font=geist" alt="Go 1.24+" />
   <img src="https://shieldcn.dev/badge/Next.js-route.go.svg?logo=nextdotjs&variant=secondary&mode=dark&font=geist" alt="Next.js route.go" />
   <img src="https://shieldcn.dev/badge/output-TypeScript.svg?logo=typescript&variant=secondary&mode=dark&font=geist" alt="Output TypeScript" />
