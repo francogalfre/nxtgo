@@ -7,6 +7,8 @@ export interface Feature {
   /** Left out for terminal output, which is shown with its own markup. */
   lang?: Lang;
   code: string;
+  /** Spans three of five columns on desktop instead of two. */
+  wide?: boolean;
 }
 
 export const features: Feature[] = [
@@ -15,6 +17,7 @@ export const features: Feature[] = [
     text: "Every body, param, query and response, read straight from your Go code. No annotations.",
     file: "types/go/api.ts",
     lang: "ts",
+    wide: true,
     code: `export interface Note {
   id: string;
   title: string;
@@ -54,6 +57,7 @@ note.title; // string`,
     title: "Always in sync",
     text: "Watch while you code, and check in CI so stale types never ship.",
     file: "terminal",
+    wide: true,
     code: `$ npx nxtgo --watch
   Watching app and the Go packages
   it imports, press ctrl+c to stop

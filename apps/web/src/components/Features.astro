@@ -17,15 +17,15 @@ function terminalLines(code: string) {
 <section id="features" class="container-page py-14 sm:py-20">
   <SlideUpText as="h2" text="Everything your frontend needs" class="section-title" />
 
-  <ul class="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2">
+  <ul class="mt-10 grid gap-3 lg:grid-cols-5">
     {
       features.map((feature) => (
-        <li class="feature-card card reveal flex min-w-0 flex-col p-3">
-          <div class="flex flex-col px-4 pb-6 pt-4 sm:min-h-32">
+        <li class={`feature-card card reveal flex min-w-0 flex-col p-3 ${feature.wide ? "lg:col-span-3" : "lg:col-span-2"}`}>
+          <div class="flex flex-col px-4 pb-6 pt-4">
             <SlideUpText as="h3" text={feature.title} class="text-xl font-medium tracking-tight" />
             <SlideUpText as="p" text={feature.text} stagger={18} class="mt-2 text-[15px] leading-relaxed text-muted" />
           </div>
-          <div class="stage feature-stage flex h-72 items-center justify-center p-3 sm:p-6">
+          <div class="stage feature-stage mt-auto flex h-72 items-center justify-center p-3 sm:p-6">
             <Window title={feature.file}>
               {feature.lang ? (
                 <pre class="code flex-1 overflow-hidden whitespace-pre-wrap break-words px-4 py-3 font-mono text-[11px] leading-[1.7] text-muted sm:text-xs"><code set:html={highlight(feature.code, feature.lang)} /></pre>
