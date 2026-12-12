@@ -57,7 +57,7 @@ func POST(w http.ResponseWriter, r *http.Request) {
 npx nxtgo
 ```
 
-nxtgo reads the handler, follows the types it uses, and writes `types/go/api.ts`. The first run asks a few questions and saves the answers in `package.json`, so later runs go straight to the output.
+nxtgo reads the handler, follows the types it uses, and writes `types/go/api.ts`. The first run asks a few questions and saves the answers in `package.json`, so later runs go straight to the output. If you answer yes to running on `dev` and `build`, the `predev` and `prebuild` scripts keep the types fresh, and you never need to run nxtgo by hand again. For live updates while you code, keep `npx nxtgo --watch` running in a second terminal.
 
 For the route above, the generated file starts like this:
 
@@ -83,7 +83,18 @@ const note = await api("POST /api/notes", { body: { id: 1, title: "Hello" } });
 note.title; // string
 ```
 
+The import path follows your `--out` folder and your tsconfig `paths` alias. If you use `--out src/types/go` or another alias, change the path to match.
+
 The route name and the arguments are checked by TypeScript, and the response has the type of the Go struct the handler writes.
+
+## Requirements
+
+- Next.js 16.5 or later, with `experimental: { goRoutes: true }` in `next.config.ts`. See the [route.go docs](https://nextjs.org/docs/app/api-reference/file-conventions/route-go).
+- Turbopack. Go routes only run on Turbopack, not on Webpack.
+- Go 1.24 or later on your `PATH`.
+- Go workspaces (`go.work`) are not supported by Next.js Go routes.
+
+If Go comes from snap and `next dev` cannot find it, see the `unable to query Go` entry in [Troubleshooting](#troubleshooting) for `TURBOPACK_GO`.
 
 ## Install
 
@@ -95,7 +106,7 @@ npm i -D nxtgo           # add to a project
 go install github.com/francogalfre/nxtgo/cmd/nxtgo@latest
 ```
 
-The npm package ships a prebuilt binary for macOS (arm64, x64), Linux (x64, arm64) and Windows (x64). Go 1.24 or later must be installed, because nxtgo type-checks your handlers with the Go toolchain.
+The npm package ships a prebuilt binary for macOS (arm64, x64), Linux (x64, arm64) and Windows (x64). Go 1.24 or later must be installed, because nxtgo type-checks your handlers with the Go toolchain. Without an interactive terminal (CI, scripts), nxtgo skips the questions and uses the saved config or the defaults, as if `--yes` was passed.
 
 ## Using the client
 
@@ -147,7 +158,7 @@ await api("POST /api/upload", { form: { name: "photo", file } });
 
 ## Zod
 
-Add `--zod` (or answer yes in the wizard) and nxtgo also writes `api.zod.ts`, with schemas for what a request carries: params, query, body and form. Responses are not validated.
+Add `--zod` (or answer yes in the wizard) and nxtgo also writes `api.zod.ts`, with schemas for what a request carries: params, query, body and form. Responses are not validated. `api.zod.ts` imports `zod`, so install it with `npm i zod` (Zod 3 or 4).
 
 A named type gets the schema `<Type>Schema`. Anything else is named after the route, such as `GetApiSearchQuerySchema`. The Zod major version (3 or 4) is read from the `zod` range in your `package.json`, and defaults to 4.
 
