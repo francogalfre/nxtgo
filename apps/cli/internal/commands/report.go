@@ -38,11 +38,12 @@ func groupedByMessage(discovered []discovery.Warning) []warnings.Item {
 	folders := map[string][]string{}
 
 	for _, warning := range discovered {
-		if _, seen := folders[warning.Message]; !seen {
-			order = append(order, warning.Message)
+		message := projectRelativeText(warning.Message)
+		if _, seen := folders[message]; !seen {
+			order = append(order, message)
 		}
 
-		folders[warning.Message] = append(folders[warning.Message], projectRelative(warning.Directory))
+		folders[message] = append(folders[message], projectRelative(warning.Directory))
 	}
 
 	items := make([]warnings.Item, 0, len(order))
@@ -83,6 +84,16 @@ func projectRelative(path string) string {
 	}
 
 	return filepath.ToSlash(relative)
+}
+
+// projectRelativeText shortens the absolute project root inside a message, so file paths read from the project root.
+func projectRelativeText(text string) string {
+	absoluteRoot, err := filepath.Abs(projectRoot)
+	if err != nil {
+		return text
+	}
+
+	return strings.ReplaceAll(text, absoluteRoot+string(filepath.Separator), "")
 }
 
 func count(number int, noun string) string {
