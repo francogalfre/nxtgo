@@ -51,7 +51,7 @@ func TestGenerationWarningsShowProjectRelativePaths(t *testing.T) {
 	message := "route skipped: " + filepath.Join(absoluteRoot, "app", "api", "todos", "route.go") + ":13:12: undefined: Missing"
 	items := generationWarnings([]discovery.Warning{{Directory: "app/api/todos", Message: message}}, generators.Result{})
 
-	want := "route skipped: app/api/todos/route.go:13:12: undefined: Missing"
+	want := "route skipped: " + filepath.FromSlash("app/api/todos/route.go") + ":13:12: undefined: Missing"
 	if len(items) != 1 || items[0].Message != want {
 		t.Errorf("message = %+v, want %q", items, want)
 	}
