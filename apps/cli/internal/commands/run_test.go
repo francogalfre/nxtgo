@@ -2,6 +2,8 @@ package commands
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -52,5 +54,24 @@ func TestMissingRoutesFolderNamesItAndSuggestsFolders(t *testing.T) {
 		if !strings.Contains(standardError.String(), want) {
 			t.Errorf("stderr misses %q: %s", want, standardError.String())
 		}
+	}
+}
+
+func TestRoutesFolderWithoutRouteFailsAndWritesNothing(t *testing.T) {
+	project := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(project, "app"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Chdir(project)
+
+	var standardOutput, standardError bytes.Buffer
+
+	if code := Run([]string{"--yes"}, &standardOutput, &standardError, "1.2.3"); code != exitFailure {
+		t.Fatalf("exit code = %d, want %d", code, exitFailure)
+	}
+
+	if _, err := os.Stat(filepath.Join(project, "types", "go", "api.ts")); !os.IsNotExist(err) {
+		t.Errorf("a run without routes wrote api.ts (stat err %v)", err)
 	}
 }

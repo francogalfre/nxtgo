@@ -103,7 +103,7 @@ func interactiveEnvironment(ask func(configuration.Config) (configuration.Config
 	return environment{standardOutput: &standardOutput, theme: terminal.Plain, interactive: true, version: "1.2.3", ask: ask}
 }
 
-func TestSettleSavesWizardAnswersAndScripts(t *testing.T) {
+func TestSettleReturnsWizardAnswersWithoutSaving(t *testing.T) {
 	project := t.TempDir()
 	copyExampleApp(t, project)
 	t.Chdir(project)
@@ -111,13 +111,9 @@ func TestSettleSavesWizardAnswersAndScripts(t *testing.T) {
 	answers := configuration.Config{In: "app", Out: "generated", Scope: configuration.ScopeRoutes, Scripts: true}
 	env := interactiveEnvironment(func(configuration.Config) (configuration.Config, error) { return answers, nil })
 
-	got, epilogue, err := settle(configuration.Overrides{}, env)
-	if err != nil || got != answers {
-		t.Fatalf("settle = %+v, %v", got, err)
-	}
-
-	if want := "\n  Saved to package.json\n"; epilogue != want {
-		t.Errorf("epilogue = %q, want %q", epilogue, want)
+	got, asked, err := settle(configuration.Overrides{}, env)
+	if err != nil || got != answers || !asked {
+		t.Fatalf("settle = %+v, asked %v, %v", got, asked, err)
 	}
 
 	manifest, err := os.ReadFile("package.json")
@@ -125,10 +121,44 @@ func TestSettleSavesWizardAnswersAndScripts(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, want := range []string{"\"nxtgo\": {", "\"out\": \"generated\"", "\"predev\": \"npx --yes nxtgo --yes\""} {
-		if !strings.Contains(string(manifest), want) {
-			t.Errorf("package.json misses %s:\n%s", want, manifest)
-		}
+	if strings.Contains(string(manifest), "\"nxtgo\"") {
+		t.Errorf("settle saved the wizard answers before the run:\n%s", manifest)
+	}
+}
+
+func TestFailedWizardRunDoesNotSaveAnswers(t *testing.T) {
+	project := t.TempDir()
+	copyExampleApp(t, project)
+	t.Chdir(project)
+
+	original, err := os.ReadFile("package.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.RemoveAll(filepath.Join(project, "app")); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Mkdir(filepath.Join(project, "app"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	answers := configuration.Config{In: "app", Out: "generated", Scope: configuration.ScopeRoutes, Scripts: true}
+	env := interactiveEnvironment(func(configuration.Config) (configuration.Config, error) { return answers, nil })
+	env.mode = modeGenerate
+
+	if err := execute(context.Background(), configuration.Overrides{}, env); err == nil {
+		t.Fatal("a project without routes must fail")
+	}
+
+	manifest, err := os.ReadFile("package.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !bytes.Equal(manifest, original) {
+		t.Errorf("failed wizard run changed package.json:\n%s", manifest)
 	}
 }
 

@@ -31,69 +31,99 @@ type environment struct {
 	ask            func(configuration.Config) (configuration.Config, error)
 }
 
-// execute settles the config (saved, asked, or defaults kept in memory), generates, then reports what it saved.
+// execute settles the config, generates, then saves the wizard answers or explicit flags to package.json.
 func execute(ctx context.Context, overrides configuration.Overrides, env environment) error {
-	settings, epilogue, err := settle(overrides, env)
+	settings, asked, err := settle(overrides, env)
 	if err != nil {
 		return err
 	}
 
-	// The wizard has already saved the whole config, so explicit flags are saved only when it did not run.
+	// The wizard answers are saved after a successful run; explicit flags are saved only when the wizard did not run.
 	flags := overrides
-	if epilogue != "" {
+	if asked {
 		flags = configuration.Overrides{}
 	}
 
 	switch env.mode {
 	case modeCheck:
+		if err := saveWizardAnswers(settings, asked, env); err != nil {
+			return err
+		}
+
 		return check(ctx, settings, env)
 	case modeWatch:
+		if err := saveWizardAnswers(settings, asked, env); err != nil {
+			return err
+		}
+
 		return watchGenerated(ctx, settings, flags, env)
 	case modeGenerate:
 	}
 
+	return generateAndSave(ctx, settings, asked, flags, env)
+}
+
+// generateAndSave generates the files, then saves the answers and reports what it saved.
+func generateAndSave(ctx context.Context, settings configuration.Config, asked bool, flags configuration.Overrides, env environment) error {
 	if err := generate(ctx, settings, env); err != nil {
 		return err
 	}
 
-	saved, err := persistFlags(flags, env)
+	var epilogue string
+	var err error
+
+	if asked {
+		epilogue, err = save(settings, env)
+	} else {
+		epilogue, err = persistFlags(flags, env)
+	}
+
 	if err != nil {
 		return err
 	}
 
-	_, err = fmt.Fprint(env.standardOutput, epilogue+saved)
+	_, err = fmt.Fprint(env.standardOutput, epilogue)
 
 	return err
 }
 
-// settle returns the config and the text to print once generation is done.
-func settle(overrides configuration.Overrides, env environment) (configuration.Config, string, error) {
+// saveWizardAnswers writes the wizard answers for the modes that do not print them.
+func saveWizardAnswers(settings configuration.Config, asked bool, env environment) error {
+	if !asked {
+		return nil
+	}
+
+	_, err := save(settings, env)
+
+	return err
+}
+
+// settle returns the config and whether the wizard answered; the wizard answers are saved by the caller.
+func settle(overrides configuration.Overrides, env environment) (configuration.Config, bool, error) {
 	saved, found, err := packagejson.Read(projectRoot)
 	if err != nil {
-		return configuration.Config{}, "", err
+		return configuration.Config{}, false, err
 	}
 
 	if found {
-		return configuration.Merge(saved, overrides), "", nil
+		return configuration.Merge(saved, overrides), false, nil
 	}
 
 	suggested := configuration.Merge(questions.Detect(projectRoot), overrides)
 	if !env.interactive {
-		return suggested, "", nil
+		return suggested, false, nil
 	}
 
 	showHeader(env)
 
 	answers, err := env.ask(suggested)
 	if err != nil {
-		return configuration.Config{}, "", err
+		return configuration.Config{}, false, err
 	}
 
 	fmt.Fprintln(env.standardOutput)
 
-	epilogue, err := save(answers, env)
-
-	return answers, epilogue, err
+	return answers, true, nil
 }
 
 func showHeader(env environment) {
