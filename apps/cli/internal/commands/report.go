@@ -3,6 +3,7 @@ package commands
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/francogalfre/nxtgo/internal/discovery"
 	"github.com/francogalfre/nxtgo/internal/generators"
@@ -21,12 +22,32 @@ func warningBlock(env environment, items []warnings.Item) string {
 func generationWarnings(discovered []discovery.Warning, result generators.Result) []warnings.Item {
 	var items []warnings.Item
 
-	for _, warning := range discovered {
-		items = append(items, warnings.Item{File: projectRelative(warning.Directory), Message: warning.Message})
-	}
+	items = append(items, groupedByMessage(discovered)...)
 
 	for _, warning := range result.Warnings {
 		items = append(items, warnings.Item{File: warning.File, Method: warning.Method, Message: warning.Message, Hint: warning.Hint})
+	}
+
+	return items
+}
+
+// groupedByMessage prints a message shared by several folders once, naming every folder.
+func groupedByMessage(discovered []discovery.Warning) []warnings.Item {
+	var order []string
+
+	folders := map[string][]string{}
+
+	for _, warning := range discovered {
+		if _, seen := folders[warning.Message]; !seen {
+			order = append(order, warning.Message)
+		}
+
+		folders[warning.Message] = append(folders[warning.Message], projectRelative(warning.Directory))
+	}
+
+	items := make([]warnings.Item, 0, len(order))
+	for _, message := range order {
+		items = append(items, warnings.Item{File: strings.Join(folders[message], ", "), Message: message})
 	}
 
 	return items

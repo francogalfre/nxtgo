@@ -32,11 +32,17 @@ func (registry *registry) sync() {
 	}
 }
 
-// forget drops a removed folder so it is followed again if it comes back.
-func (registry *registry) forget(event fsnotify.Event) {
-	if event.Has(fsnotify.Remove) || event.Has(fsnotify.Rename) {
-		delete(registry.followed, filepath.Clean(event.Name))
+// forget drops a removed folder so it is followed again if it comes back, and says whether it was followed.
+func (registry *registry) forget(event fsnotify.Event) bool {
+	if !event.Has(fsnotify.Remove) && !event.Has(fsnotify.Rename) {
+		return false
 	}
+
+	name := filepath.Clean(event.Name)
+	wasFollowed := registry.followed[name]
+	delete(registry.followed, name)
+
+	return wasFollowed
 }
 
 func relevant(root string, event fsnotify.Event) bool {
