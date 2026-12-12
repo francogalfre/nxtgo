@@ -37,7 +37,7 @@ npm/
     └── nxtgo-<os>-<arch>/  # package.json with os and cpu; bin/ is filled at publish time and ignored by git
 ```
 
-`bin/nxtgo.js` resolves `nxtgo-<platform>-<arch>/bin/nxtgo[.exe]`, runs it with inherited stdio, and forwards the exit code and signals. Without a matching package it prints the package name and the `go install` fallback. Package versions in the repository are `0.0.0`; `scripts/npm-publish.sh <version> <dist> [--dry-run]` sets them.
+`bin/nxtgo.js` resolves `nxtgo-<platform>-<arch>/bin/nxtgo[.exe]`, runs it with inherited stdio, and forwards the exit code and signals. Without a matching package it prints the package name and the `go install` fallback. Package versions in the repository keep the last published version; `scripts/npm-publish.sh <version> <dist> [--dry-run]` sets them at publish time. The wrapper also forwards SIGINT, SIGTERM and SIGHUP to the binary, and exits with the binary's status (or 128 plus the signal number).
 
 ## Release steps
 
@@ -50,5 +50,3 @@ Automated. Nobody tags or publishes by hand.
    - `scripts/npm-publish.sh` publishes the five platform packages and then `nxtgo` to npmjs.com with trusted publishing (OIDC, provenance).
    - `scripts/npm-publish-github.sh` publishes `@francogalfre/nxtgo` to GitHub Packages with `GITHUB_TOKEN`.
 4. The npm trusted publisher for each package must point to `release.yml` in `francogalfre/nxtgo`: `npm trust github <package> --file release.yml --repository francogalfre/nxtgo --allow-publish --yes`.
-
-The first release after this change is `0.2.0` (the `feature` commits since `0.1.1`). Before merging that first release pull request, remove the hand-written `## 0.2.0 (unreleased)` block from `apps/cli/CHANGELOG.md`, because release-please writes that section itself.
