@@ -56,8 +56,8 @@ func (run *pipeline) typeCheck(ctx context.Context) (string, error) {
 	run.discovered = append(run.discovered, skipped...)
 	run.skipped = len(skipped)
 
-	if len(loaded.Routes) == 0 && len(skipped) > 0 {
-		return "", noRouteLoadsError(skipped)
+	if len(loaded.Routes) == 0 {
+		return "", noRouteLoadsError(run.settings.In, skipped)
 	}
 
 	run.loaded = loaded
@@ -124,8 +124,12 @@ func schemaVersion(settings configuration.Config) zod.Version {
 	return zod.VersionOf(packagejson.DependencyVersion(projectRoot, "zod"))
 }
 
-// noRouteLoadsError stops the run when every route was skipped, so the existing types are not wiped.
-func noRouteLoadsError(skipped []discovery.Warning) error {
+// noRouteLoadsError stops the run when no route loads, so the existing types are not wiped.
+func noRouteLoadsError(in string, skipped []discovery.Warning) error {
+	if len(skipped) == 0 {
+		return fmt.Errorf("no route.go found in %s: add a route.go to a route folder, or set the folder with --in", in)
+	}
+
 	messages := make([]string, 0, len(skipped))
 	for _, warning := range skipped {
 		messages = append(messages, warning.Directory+": "+warning.Message)
