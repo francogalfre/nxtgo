@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 "use strict";
 
-const { spawnSync } = require("node:child_process");
+const { spawn } = require("node:child_process");
+const os = require("node:os");
 
 const packageName = `nxtgo-${process.platform}-${process.arch}`;
 const binaryName = process.platform === "win32" ? "nxtgo.exe" : "nxtgo";
@@ -28,14 +29,21 @@ if (!binary) {
   process.exit(1);
 }
 
-const result = spawnSync(binary, process.argv.slice(2), { stdio: "inherit" });
-if (result.error) {
-  console.error(`nxtgo: could not run ${binary}: ${result.error.message}`);
-  process.exit(1);
+const child = spawn(binary, process.argv.slice(2), { stdio: "inherit" });
+
+// Forward signals so Ctrl+C, kill and CI cancellation also stop the Go process.
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+  process.on(signal, () => child.kill(signal));
 }
 
-if (result.signal) {
-  process.kill(process.pid, result.signal);
-} else {
-  process.exit(result.status === null ? 1 : result.status);
-}
+child.on("error", (error) => {
+  console.error(`nxtgo: could not run ${binary}: ${error.message}`);
+  process.exit(1);
+});
+
+child.on("exit", (status, signal) => {
+  if (signal) {
+    process.exit(128 + (os.constants.signals[signal] ?? 0));
+  }
+  process.exit(status ?? 1);
+});
