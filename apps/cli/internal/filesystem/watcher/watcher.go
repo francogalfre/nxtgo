@@ -3,6 +3,7 @@ package watcher
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -18,6 +19,8 @@ type Options struct {
 	// Directories returns the absolute folders that hold Go sources; it is asked again after every run.
 	Directories func() []string
 	Regenerate  func(ctx context.Context)
+	// Warn shows a watcher error that is not an overflow; watching goes on.
+	Warn func(err error)
 }
 
 // Run regenerates once, then after every burst of relevant changes, until the context ends.
@@ -35,18 +38,29 @@ func Run(ctx context.Context, options Options) error {
 	options.Regenerate(ctx)
 	registry.sync()
 
+	follow(ctx, options, registry, watcher.Events, watcher.Errors)
+
+	return nil
+}
+
+// follow reacts to events until the context ends. An overflow lost events, so it schedules a full regeneration.
+func follow(ctx context.Context, options Options, registry *registry, events <-chan fsnotify.Event, failures <-chan error) {
 	var pause debouncer
 
 	for {
 		select {
 		case <-ctx.Done():
-			return nil
-		case err := <-watcher.Errors:
-			return fmt.Errorf("watch files: %w", err)
-		case event := <-watcher.Events:
-			registry.forget(event)
+			return
+		case err := <-failures:
+			if errors.Is(err, fsnotify.ErrEventOverflow) {
+				pause.restart()
+			} else if options.Warn != nil {
+				options.Warn(fmt.Errorf("watch files: %w", err))
+			}
+		case event := <-events:
+			removedFolder := registry.forget(event)
 
-			if relevant(options.Root, event) {
+			if removedFolder || relevant(options.Root, event) {
 				pause.restart()
 			}
 		case <-pause.elapsed():

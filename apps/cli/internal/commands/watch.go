@@ -42,7 +42,7 @@ func watchGenerated(ctx context.Context, settings configuration.Config, flags co
 
 	current := &session{settings: settings, flags: flags, env: env, root: root}
 
-	return watcher.Run(ctx, watcher.Options{Root: root, Directories: current.directories, Regenerate: current.regenerate})
+	return watcher.Run(ctx, watcher.Options{Root: root, Directories: current.directories, Regenerate: current.regenerate, Warn: current.warn})
 }
 
 func (current *session) regenerate(ctx context.Context) {
@@ -68,6 +68,14 @@ func (current *session) regenerate(ctx context.Context) {
 	current.shown = shown
 
 	fmt.Fprint(current.env.standardOutput, warningBlock(current.env, fresh))
+}
+
+// warn shows a watcher error as a warning; watching goes on.
+func (current *session) warn(err error) {
+	fmt.Fprint(current.env.standardOutput, warningBlock(current.env, []warnings.Item{{
+		Message: err.Error(),
+		Hint:    "nxtgo keeps watching; if types look stale, save a route file to regenerate",
+	}}))
 }
 
 // saveFlags saves the explicit flags once; empty flags are a no-op, so later runs do nothing.
