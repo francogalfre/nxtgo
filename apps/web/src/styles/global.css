@@ -81,6 +81,7 @@
 .stage {
   border-radius: 1.25rem;
   background: url("/video/backdrop.jpg") center / cover;
+  background-image: image-set(url("/video/backdrop.webp") type("image/webp"), url("/video/backdrop.jpg") type("image/jpeg"));
 }
 .window { transition: transform 0.6s var(--spring); }
 li:hover .window { transform: translateY(-4px); }
@@ -122,6 +123,28 @@ li:hover .window { transform: translateY(-4px); }
 .card {
   border-radius: 1.75rem;
   background: var(--color-card);
+}
+
+/* Demo video loading state: a sweep over the poster until the first frame (see Video.astro). */
+.video-shimmer {
+  display: none;
+}
+html.js .video-shimmer {
+  display: block;
+  background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.1) 50%, transparent 65%) 0 0 / 200% 100%;
+  transition: opacity 0.6s ease;
+}
+html.js .video-shimmer.is-loaded {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.js .video-shimmer:not(.is-loaded) {
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
 }
 
 .section-title {
