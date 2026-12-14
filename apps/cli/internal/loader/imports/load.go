@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go/token"
 	"os"
+	"os/exec"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -21,6 +22,10 @@ func Load(
 	directory string,
 	importPaths []string,
 ) (map[string]*packages.Package, error) {
+	if _, err := exec.LookPath("go"); err != nil {
+		return nil, errGoNotFound
+	}
+
 	config := &packages.Config{
 		Context: ctx, Mode: loadMode, Dir: directory, Fset: fileSet,
 		// Workspaces are unsupported: load the target module in isolation so an
