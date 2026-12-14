@@ -9,7 +9,7 @@ The product is a single command: `npx nxtgo` (alias `nxtgo run`). The first time
 | # | Question | Default |
 | --- | --- | --- |
 | 1 | Where are your routes | `app/` or `src/app/` (detected automatically) |
-| 2 | Where should types go | `types/go` |
+| 2 | Where should types go | `src/types/go` when the routes are in `src/app`, otherwise `types/go` |
 | 3 | Generate Zod schemas | Yes when `zod` is in `dependencies` or `devDependencies` of `package.json`, otherwise No |
 | 4 | Which structs to include | Those used by the routes (the other option is every exported struct of the module packages the routes import, directly or through other module packages, added to `api.ts`) |
 | 5 | Regenerate on `dev` and `build` | Yes, adjusting the `package.json` scripts |
@@ -21,7 +21,7 @@ The answers are stored under a `"nxtgo"` key inside `package.json`. No new file 
 Calm and almost monochrome, in the spirit of the shadcn, Vercel, Supabase and Daytona CLIs. White text, dim gray labels and hints, one accent (emerald green) for the `?` of the active question, the focused option and every `✓`, yellow only for warnings, red only for errors.
 
 - Header: a small ASCII mark (plain characters only, no box drawing or block characters, so every font draws it the same) with `nxtgo` in bold, the tagline and the version beside it. On a terminal too narrow for the mark, only the three text lines are printed.
-- One question at a time: `? Where are your routes? › app` while active, then it collapses to `✓ Where are your routes? app` (accent check, dim question, normal answer). Yes or no reads `Yes / No` with the selected one underlined in the accent; a choice is a short vertical list with `›` on the focused item. Defaults are pre-filled.
+- One question at a time: `? Where are your routes? › app` while active, then it collapses to `✓ Where are your routes? app` (accent check, dim question, normal answer). Yes or no reads `Yes / No` with the selected one underlined in the accent; a choice is a short vertical list with `›` on the focused item. A text question shows its default as a dim placeholder: Enter accepts it and typing replaces it.
 - Steps: `✓ Found 3 routes in app`, `✓ Type-checked 3 route packages`, `✓ Analyzed 6 handlers`, `✓ Wrote 4 files to types/go`. A step shows a spinner while it runs and ends in `✓` (accent) or `✗` (red).
 - Summary: a thin rounded box with dim labels and aligned values (Routes, Types, Output, Zod yes or no, Time), then a dim `Saved to package.json` when the wizard ran.
 - Warnings: a yellow `!` and the text, the hint dim and indented underneath. No file prefix when the warning is not about a file.
