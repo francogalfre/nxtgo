@@ -24,6 +24,10 @@ type result struct {
 	writes       int
 	writeResults map[types.Object]bool
 	doubled      map[int]bool
+	// discarded marks the calls whose results nothing reads.
+	discarded map[*ast.CallExpr]bool
+	// deferredWrite says a deferred or concurrent call may write any status.
+	deferredWrite bool
 }
 
 // Find walks the handler in source order, tracking the status and Content-Type set on the current path.
@@ -31,6 +35,7 @@ func Find(fileSet *token.FileSet, method string, handler *flow.Frame) ([]analyze
 	collected := &result{
 		fileSet: fileSet, method: method, seen: make(map[string]int), warned: make(map[string]bool),
 		writeResults: make(map[types.Object]bool), doubled: make(map[int]bool),
+		discarded: make(map[*ast.CallExpr]bool),
 	}
 
 	ast.Walk(&scope{result: collected, frame: handler}, handler.Body)
@@ -48,9 +53,11 @@ func effectiveStatus(response analyzer.Response) int {
 	return effective(response.Status)
 }
 
+const implicitStatus = 200
+
 func effective(status int) int {
 	if status == 0 {
-		return 200
+		return implicitStatus
 	}
 
 	return status

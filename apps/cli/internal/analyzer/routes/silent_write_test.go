@@ -75,8 +75,8 @@ func GET(w http.ResponseWriter, r *http.Request) {
 	newEncoder(w).Encode(map[string]int{"a": 1})
 }`)
 
-	if got := responseTypes(route); len(got) != 0 {
-		t.Fatalf("got %v, want no response", got)
+	if got := responseTypes(route); !slices.Equal(got, []string{"Unknown:"}) {
+		t.Fatalf("got %v, want Unknown", got)
 	}
 
 	assertWarned(t, route, "encoder")
@@ -93,8 +93,8 @@ func GET(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(wrapped).Encode(map[string]int{"a": 1})
 }`)
 
-	if got := responseTypes(route); len(got) != 0 {
-		t.Fatalf("got %v, want no response", got)
+	if got := responseTypes(route); !slices.Equal(got, []string{"Unknown:"}) {
+		t.Fatalf("got %v, want Unknown", got)
 	}
 
 	assertWarned(t, route, "wrapped")
@@ -118,8 +118,8 @@ func GET(w http.ResponseWriter, r *http.Request) {
 	level1(w)
 }`)
 
-	if got := responseTypes(route); len(got) != 0 {
-		t.Fatalf("got %v, want no response", got)
+	if got := responseTypes(route); !slices.Equal(got, []string{"Unknown:"}) {
+		t.Fatalf("got %v, want Unknown", got)
 	}
 
 	assertWarned(t, route, "level3")

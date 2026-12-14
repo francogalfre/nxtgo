@@ -13,7 +13,7 @@ import (
 	"github.com/francogalfre/nxtgo/internal/loader/program"
 )
 
-const handlerHeader = "package route\n\nimport (\n\t\"bytes\"\n\t\"encoding/json\"\n\t\"io\"\n\t\"net/http\"\n)\n\nvar (\n\t_ = json.Marshal\n\t_ bytes.Buffer\n\t_ io.Reader\n)\n\n"
+const handlerHeader = "package route\n\nimport (\n\t\"bytes\"\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"io\"\n\t\"log/slog\"\n\t\"net/http\"\n)\n\nvar (\n\t_ = json.Marshal\n\t_ bytes.Buffer\n\t_ io.Reader\n\t_ = fmt.Sprint\n\t_ = slog.Info\n)\n\n"
 
 // analyzeHandler analyzes one route.go made of handlerHeader plus source.
 func analyzeHandler(t *testing.T, source string) analyzer.Route {
@@ -27,12 +27,36 @@ func analyzeHandlers(t *testing.T, sources map[string]string) map[string]analyze
 	t.Helper()
 
 	names := slices.Sorted(maps.Keys(sources))
-	files := map[string]string{"go.mod": "module example.com/silent\n\ngo 1.24\n"}
+	files := map[string]string{}
 
 	for index, name := range names {
 		files[fmt.Sprintf("app/api/case%02d/route.go", index)] = handlerHeader + sources[name]
 	}
 
+	analyzed := analyzeProject(t, files)
+	if len(analyzed) != len(names) {
+		t.Fatalf("got %d routes, want %d", len(analyzed), len(names))
+	}
+
+	byName := map[string]analyzer.Route{}
+	for index, name := range names {
+		byName[name] = analyzed[index]
+	}
+
+	return byName
+}
+
+// analyzeFiles analyzes a module with one route.
+func analyzeFiles(t *testing.T, files map[string]string) analyzer.Route {
+	t.Helper()
+
+	return analyzeProject(t, files)[0]
+}
+
+func analyzeProject(t *testing.T, files map[string]string) []analyzer.Route {
+	t.Helper()
+
+	files["go.mod"] = "module example.com/silent\n\ngo 1.24\n"
 	appDirectory := writeProject(t, t.TempDir(), files)
 
 	found, _, err := routes.Find(appDirectory)
@@ -45,17 +69,7 @@ func analyzeHandlers(t *testing.T, sources map[string]string) map[string]analyze
 		t.Fatal(err)
 	}
 
-	analyzed := Analyze(loaded)
-	if len(analyzed) != len(names) {
-		t.Fatalf("got %d routes, want %d", len(analyzed), len(names))
-	}
-
-	byName := map[string]analyzer.Route{}
-	for index, name := range names {
-		byName[name] = analyzed[index]
-	}
-
-	return byName
+	return Analyze(loaded)
 }
 
 func responseTypes(route analyzer.Route) []string {
@@ -78,7 +92,7 @@ func hasWarning(route analyzer.Route, fragment string) bool {
 	return false
 }
 
-// assertNoSilentLie fails when a concrete type came out without any warning.
+// assertWarned fails when no warning mentions fragment.
 func assertWarned(t *testing.T, route analyzer.Route, fragment string) {
 	t.Helper()
 

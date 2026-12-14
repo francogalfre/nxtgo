@@ -17,6 +17,8 @@ type scope struct {
 	contentType   string
 	// written lists the bodies that may already be sent on this path.
 	written []write
+	// returned collects the writes of the blocks that return from an inlined function.
+	returned *[]write
 }
 
 func (current *scope) Visit(node ast.Node) ast.Visitor {
@@ -46,12 +48,10 @@ func (current *scope) Visit(node ast.Node) ast.Visitor {
 
 		return nil
 	case *ast.CallExpr:
-		current.call(typed)
+		return current.visitCall(typed)
 	default:
 		return current.statement(node)
 	}
-
-	return current
 }
 
 // statement handles the nodes that change which writes can follow each other.
@@ -67,16 +67,16 @@ func (current *scope) statement(node ast.Node) ast.Visitor {
 		current.clauses(typed.Body)
 	case *ast.SelectStmt:
 		current.clauses(typed.Body)
-	case *ast.ForStmt:
-		current.walk(typed.Init, typed.Cond, typed.Post)
-		current.loop(typed.Body, typed)
-	case *ast.RangeStmt:
-		current.walk(typed.X)
-		current.loop(typed.Body, typed)
+	case *ast.ForStmt, *ast.RangeStmt:
+		current.iteration(typed)
 	case *ast.FuncLit:
 		current.closure(typed.Body)
 	case *ast.AssignStmt:
 		current.assignment(typed)
+	case *ast.ExprStmt:
+		current.discard(typed.X)
+
+		return current
 	default:
 		return current
 	}
@@ -93,6 +93,7 @@ func (current *scope) branch(statements []ast.Stmt) []write {
 	}
 
 	current.absorb(&inner, endsPath(statements))
+	inner.noteReturn(statements)
 
 	return inner.written
 }
@@ -134,22 +135,4 @@ func endsPath(statements []ast.Stmt) bool {
 	}
 
 	return false
-}
-
-// deferred warns when a deferred or concurrent call may write, since it does not run in source order.
-func (current *scope) deferred(call *ast.CallExpr) {
-	touches := false
-
-	ast.Inspect(call, func(node ast.Node) bool {
-		if expression, ok := node.(ast.Expr); ok && carriesWriter(current.frame.Type(expression)) {
-			touches = true
-		}
-
-		return !touches
-	})
-
-	if touches {
-		current.warnAt(call, "a deferred or concurrent call may write the response",
-			"write the response in the handler body so nxtgo can see it")
-	}
 }
