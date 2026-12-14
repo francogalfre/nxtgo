@@ -40,8 +40,8 @@ func TestBodyReadByUnfollowedCodeWarns(t *testing.T) {
 	_ = data
 }`)
 
-	if route.Methods[0].Body != nil {
-		t.Fatalf("got body %+v, want none", route.Methods[0].Body)
+	if body := route.Methods[0].Body; body == nil || body.Type != nil {
+		t.Fatalf("got body %+v, want an unknown one", body)
 	}
 
 	assertWarned(t, route, "request body")
