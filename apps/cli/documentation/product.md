@@ -14,7 +14,7 @@ The product is a single command: `npx nxtgo` (alias `nxtgo run`). The first time
 | 4 | Which structs to include | Those used by the routes (the other option is every exported struct of the module packages the routes import, directly or through other module packages, added to `api.ts`) |
 | 5 | Regenerate on `dev` and `build` | Yes, adjusting the `package.json` scripts |
 
-The answers are stored under a `"nxtgo"` key inside `package.json`. No new file is created in the user's project root. With `--yes`, or when stdin or stdout is not a terminal, the wizard is skipped and the detected defaults plus the flags are used. An explicit `--zod`, `--no-zod` or `--all` on a run that writes files is saved to the key after the run succeeds, so later plain runs match it; a muted line says what was saved. Only the wizard adds the `predev` and `prebuild` scripts, and `--check` never writes `package.json`.
+The answers are stored under a `"nxtgo"` key inside `package.json`. No new file is created in the user's project root. With `--yes`, or when stdin or stdout is not a terminal, the wizard is skipped and the detected defaults plus the flags are used. An explicit `--zod`, `--no-zod` or `--all` on a run that writes files is saved to the key after the run succeeds, together with `--in` and `--out` when given, so later plain runs match it; a muted line says what was saved. An empty value in the key means the default. Only the wizard adds the `predev` and `prebuild` scripts, and `--check` never writes `package.json`.
 
 ### Look and feel
 
@@ -72,7 +72,7 @@ The client is plain `fetch` with no dependencies. `createClient({ baseUrl })` is
 
 ## Watch mode
 
-`nxtgo --watch` generates once, then watches the routes folder, every package of your module that the routes import, `go.mod`, and `package.json` (the `nxtgo` key and the `zod` version). Changes are debounced by about 150 ms. Each run prints one line, `✓ regenerated 4 files in 0.3s`, followed by the warnings, or the error. A Go error in a route is shown as a warning and that route is skipped, and the watcher keeps running, so fixing the file regenerates the types. New folders are picked up as they appear. Ctrl+C stops it cleanly.
+`nxtgo --watch` generates once, then watches the routes folder, every package of your module that the routes import, `go.mod`, and `package.json` (the `nxtgo` key and the `zod` version). The key is read again on every run, flags still override it, and a `package.json` that cannot be read is shown as the error of that run. Changes are debounced by about 150 ms. Each run prints one line, `✓ regenerated 4 files in 0.3s`, followed by the warnings, or the error. A Go error in a route is shown as a warning and that route is skipped, and the watcher keeps running, so fixing the file regenerates the types. New folders are picked up as they appear. Ctrl+C stops it cleanly.
 
 Run it next to `next dev`, in a second terminal:
 
@@ -99,7 +99,7 @@ Avoid `nxtgo --watch & next dev`: the `&` form does not work in Windows shells. 
 nxtgo: generated types are out of date, run nxtgo to update the types
 ```
 
-`changed` means the content differs, `missing` means nxtgo would write the file and it is not there, `stale` means the file is generated but nxtgo would no longer produce it. Only files whose first line is the nxtgo header count as generated; other files in the output folder are never read as stale and never touched.
+`changed` means the content differs, `missing` means nxtgo would write the file and it is not there, `stale` means the file is generated but nxtgo would no longer produce it. Only files whose first line is the nxtgo header count as generated; other files in the output folder are never read as stale and never touched. Folders inside the output folder that hold their own `package.json`, and `node_modules`, are not searched.
 
 A normal run deletes stale generated files and the folders they leave empty, only inside the output folder, and shows `Removed  N` in the summary when N is above 0.
 
