@@ -16,6 +16,10 @@ var (
 	object  = semantics.Type{Kind: semantics.KindRef, Name: "Address"}
 )
 
+func tagged(tag string) semantics.Field {
+	return semantics.Field{Validate: tag}
+}
+
 func TestParseMapsEachTagPerType(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -58,7 +62,7 @@ func TestParseMapsEachTagPerType(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			plan := Parse(test.tag, test.core, test.version)
+			plan := Parse(tagged(test.tag), test.core, test.version)
 
 			if plan.Base != test.base || !reflect.DeepEqual(plan.Calls, test.calls) || !reflect.DeepEqual(plan.Unsupported, test.unsupported) {
 				t.Errorf("got base %q calls %q unsupported %q, want base %q calls %q unsupported %q",
@@ -69,15 +73,15 @@ func TestParseMapsEachTagPerType(t *testing.T) {
 }
 
 func TestParseRequiredAndOmitempty(t *testing.T) {
-	if plan := Parse("required,min=1", list, zod.Version4); !plan.Required || plan.Omitempty {
+	if plan := Parse(tagged("required,min=1"), list, zod.Version4); !plan.Required || plan.Omitempty {
 		t.Errorf("required plan = %+v", plan)
 	}
 
-	if plan := Parse("omitempty,email", text, zod.Version4); plan.Required || !plan.Omitempty {
+	if plan := Parse(tagged("omitempty,email"), text, zod.Version4); plan.Required || !plan.Omitempty {
 		t.Errorf("omitempty plan = %+v", plan)
 	}
 
-	if plan := Parse("required,omitempty", text, zod.Version4); plan.Required || !plan.Omitempty || len(plan.Calls) != 0 {
+	if plan := Parse(tagged("required,omitempty"), text, zod.Version4); plan.Required || !plan.Omitempty || len(plan.Calls) != 0 {
 		t.Errorf("both plan = %+v", plan)
 	}
 }
@@ -102,7 +106,7 @@ func TestParseRejectsNil(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if got := Parse(test.tag, test.core, zod.Version4).RejectsNil; got != test.want {
+			if got := Parse(tagged(test.tag), test.core, zod.Version4).RejectsNil; got != test.want {
 				t.Errorf("RejectsNil for %q = %v, want %v", test.tag, got, test.want)
 			}
 		})

@@ -7,6 +7,10 @@ import (
 
 // bound adds a min, max or len check: the length of a string or slice, the value of a number.
 func (plan *Plan) bound(parameter, kind string) bool {
+	if plan.named {
+		return false
+	}
+
 	switch plan.subject {
 	case subjectString, subjectArray:
 		count, err := strconv.Atoi(parameter)

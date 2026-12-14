@@ -2,6 +2,7 @@
 package convert
 
 import (
+	"go/token"
 	"go/types"
 
 	"github.com/francogalfre/nxtgo/internal/semantics"
@@ -12,6 +13,7 @@ import (
 type site struct {
 	owner string
 	field string
+	pos   token.Pos
 	// omitted is set for a field with omitempty or omitzero that holds a named type directly.
 	omitted bool
 }

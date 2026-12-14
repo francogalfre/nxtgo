@@ -14,13 +14,16 @@ func (converter *Converter) structFields(structure *types.Struct, owner string) 
 	for _, field := range fields.Flatten(structure) {
 		omitted := canBeOmitted(field)
 		_, isNamed := types.Unalias(field.Var.Type()).(*types.Named)
-		fieldType := converter.fieldType(field, site{owner: owner, field: field.Name, omitted: omitted && isNamed})
+		fieldType := converter.fieldType(field, site{owner: owner, field: field.Name, pos: field.Var.Pos(), omitted: omitted && isNamed})
 
 		if omitted && neverNullWhenPresent(field.Var.Type()) {
 			fieldType = semantics.NotNull(fieldType)
 		}
 
-		result = append(result, semantics.Field{Name: field.Name, Optional: omitted || field.ViaPointer, Type: fieldType, Validate: field.Tag.Validate, Pos: field.Var.Pos()})
+		result = append(result, semantics.Field{
+			Name: field.Name, Optional: omitted || field.ViaPointer, Type: fieldType, Pos: field.Var.Pos(),
+			Validate: field.Tag.Validate, Scalar: scalarOf(field.Var.Type()), Nilable: isNilable(field.Var.Type()),
+		})
 	}
 
 	return result

@@ -36,12 +36,26 @@ type Type struct {
 	Fields  []Field
 }
 
+// Scalar is the underlying Go kind of a field that validator checks by value.
+type Scalar int
+
+const (
+	ScalarNone Scalar = iota
+	ScalarString
+	ScalarNumber
+	ScalarBoolean
+)
+
 type Field struct {
 	Name     string
 	Optional bool
 	Type     Type
 	// Validate is the validate struct tag of the Go field, empty when there is none.
 	Validate string
+	// Scalar says what a named type is underneath, since a reference does not.
+	Scalar Scalar
+	// Nilable fields are empty for validator only when nil, so a zero value behind them counts as set.
+	Nilable bool
 	// Pos is where the Go field is declared, zero when the field has no Go source.
 	Pos token.Pos
 }
@@ -71,6 +85,8 @@ func (declaration Declaration) Key() Key {
 type Warning struct {
 	Message string
 	Hint    string
+	// Field is set for a warning to print once per Go field, however many routes reach it.
+	Field token.Pos
 }
 
 func Nullable(inner Type) Type {

@@ -1,3 +1,5 @@
+app/api/members/route.go POST: field id of Member is a number but int64 can lose precision above 2^53
+  add the ",string" tag to send it as a string, or keep the value below 2^53
 app/api/orders/route.go:42: unsupported validate tag "dive" on field tags of CreateOrderRequest
   the schema keeps the type and skips this check; add it by hand if you need it
 app/api/orders/route.go:42: unsupported validate tag "min=1" on field tags of CreateOrderRequest

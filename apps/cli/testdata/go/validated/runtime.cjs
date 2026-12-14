@@ -18,6 +18,12 @@ const valid = {
   hierarchy: { anything: true },
 };
 
+const member = {
+  id: 1, active: false, age: 0, alias: "", avatar: "",
+  kind: "user", role: "admin", fallback: "", second: "member",
+};
+const withMember = (changes) => [schemas.MemberSchema, { ...member, ...changes }];
+
 const samples = {
   "valid order": [schemas.CreateOrderRequestSchema, valid],
   "empty note is allowed by omitempty": [schemas.CreateOrderRequestSchema, { ...valid, note: "" }],
@@ -31,6 +37,15 @@ const samples = {
   "note longer than max": [schemas.CreateOrderRequestSchema, { ...valid, note: "x".repeat(201) }],
   "update status with a space": [schemas.UpdateOrderRequestSchema, { status: "in transit" }],
   "update status outside oneof": [schemas.UpdateOrderRequestSchema, { status: "lost" }],
+  "zero values behind pointers with required": withMember({}),
+  "null pointer with required": withMember({ active: null }),
+  "zero behind a pointer with omitempty and min": withMember({ seats: 0 }),
+  "absent pointer with omitempty and min": withMember({ seats: undefined }),
+  "empty string behind a pointer with omitempty and email": withMember({ backup: "" }),
+  "empty enum with required": withMember({ kind: "" }),
+  "empty enum with required and oneof": withMember({ role: "" }),
+  "enum outside oneof": withMember({ role: "owner" }),
+  "empty omitted enum with required": withMember({ second: "" }),
   "params": [schemas.PutApiOrdersIdParamsSchema, { id: "o_1" }],
   "query": [schemas.PutApiOrdersIdQuerySchema, {}],
 };

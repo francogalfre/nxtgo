@@ -7,6 +7,7 @@ import (
 
 	"github.com/francogalfre/nxtgo/internal/analyzer"
 	"github.com/francogalfre/nxtgo/internal/generators"
+	"github.com/francogalfre/nxtgo/internal/semantics"
 	"github.com/francogalfre/nxtgo/internal/semantics/convert"
 )
 
@@ -19,6 +20,7 @@ type Collector struct {
 	// Root is the folder warning paths are relative to.
 	Root     string
 	Warnings []generators.Warning
+	printed  map[semantics.Warning]bool
 }
 
 // Collected is every endpoint, sorted by path and then method.

@@ -24,7 +24,7 @@ func (writer *Writer) Object(fields []semantics.Field, depth int) string {
 	out.WriteString("z.object({\n")
 
 	for _, field := range fields {
-		plan := checks.Parse(field.Validate, coreOf(field.Type), writer.Version)
+		plan := checks.Parse(field, coreOf(field.Type), writer.Version)
 
 		for _, tag := range plan.Unsupported {
 			out.WriteString(inner + "// nxtgo: unsupported validate tag " + zod.Quote(tag) + "\n")
@@ -60,8 +60,8 @@ func (writer *Writer) property(field semantics.Field, plan checks.Plan, depth in
 
 	expression += strings.Join(plan.Calls, "")
 
-	if plan.Omitempty && (plan.Base != "" || len(plan.Calls) > 0) {
-		expression = emptyOr(core, expression)
+	if skipped := plan.SkippedValue(); skipped != "" {
+		expression = "z.union([z.literal(" + skipped + "), " + expression + "])"
 	}
 
 	if nullable && !plan.Required && !plan.RejectsNil {
@@ -73,18 +73,6 @@ func (writer *Writer) property(field semantics.Field, plan checks.Plan, depth in
 	}
 
 	return expression
-}
-
-// emptyOr lets the empty value through, as validator's omitempty does for strings and numbers.
-func emptyOr(core semantics.Type, checked string) string {
-	switch core.Kind {
-	case semantics.KindString:
-		return `z.union([z.literal(""), ` + checked + `])`
-	case semantics.KindNumber:
-		return `z.union([z.literal(0), ` + checked + `])`
-	}
-
-	return checked
 }
 
 func propertyName(name string) string {

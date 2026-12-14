@@ -46,9 +46,7 @@ func (collector *Collector) exported(packages []*types.Package) []semantics.Key 
 	for _, pkg := range packages {
 		keys = append(keys, collector.Converter.Exported(pkg)...)
 
-		for _, warning := range collector.Converter.Warnings() {
-			collector.Warnings = append(collector.Warnings, generators.Warning{File: pkg.Path(), Message: warning.Message, Hint: warning.Hint})
-		}
+		collector.addConversionWarnings(pkg.Path(), "")
 	}
 
 	return keys
