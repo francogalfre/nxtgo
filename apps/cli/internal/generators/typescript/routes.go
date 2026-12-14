@@ -11,7 +11,7 @@ import (
 // routesSource writes the Routes interface, one line per endpoint.
 func routesSource(endpoints []generators.Endpoint, inline printer) string {
 	if len(endpoints) == 0 {
-		return "export interface Routes {}"
+		return "export type Routes = " + emptyObject + ";"
 	}
 
 	var out strings.Builder

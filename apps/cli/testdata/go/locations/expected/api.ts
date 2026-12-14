@@ -51,7 +51,7 @@ type RequiredKey<R extends Route> = {
   [K in keyof Routes[R]]: K extends "body" | "form"
     ? K
     : K extends "params"
-      ? {} extends Routes[R][K]
+      ? Record<never, never> extends Routes[R][K]
         ? never
         : K
       : never;
@@ -114,13 +114,21 @@ function pathOf(pattern: string, params: object = {}): string {
 function queryOf(query: object = {}): string {
   const search = new URLSearchParams();
 
-  for (const [name, value] of Object.entries(query)) {
-    if (value !== undefined) search.append(name, String(value));
-  }
+  for (const [name, value] of pairsOf(query)) search.append(name, String(value));
 
   const text = search.toString();
 
   return text && `?${text}`;
+}
+
+// One pair per value, so an array repeats its key; undefined is left out.
+function pairsOf(values: object): [string, unknown][] {
+  return Object.entries(values).flatMap(([name, value]) =>
+    [value]
+      .flat()
+      .filter((item) => item !== undefined)
+      .map((item): [string, unknown] => [name, item]),
+  );
 }
 
 function requestOf(route: string, defaults: RequestInit, sent: Sent): RequestInit {
@@ -145,14 +153,14 @@ function requestOf(route: string, defaults: RequestInit, sent: Sent): RequestIni
 }
 
 function formOf(form: object, multipart: boolean): FormData | URLSearchParams {
-  const entries = Object.entries(form).filter(([, value]) => value !== undefined);
+  const entries = pairsOf(form);
 
   if (!multipart && !entries.some(([, value]) => value instanceof Blob)) {
     return new URLSearchParams(entries.map(([name, value]) => [name, String(value)]));
   }
 
   const data = new FormData();
-  for (const [name, value] of entries) data.append(name, value);
+  for (const [name, value] of entries) data.append(name, value instanceof Blob ? value : String(value));
 
   return data;
 }

@@ -37,9 +37,14 @@ func (current printer) declaration(declaration semantics.Declaration) string {
 		name += "<" + strings.Join(declaration.Params, ", ") + ">"
 	}
 
-	if declaration.IsStruct {
+	if declaration.IsStruct && len(declaration.Fields) > 0 {
 		return "export interface " + name + " " + current.object(declaration.Fields, 0)
 	}
 
-	return "export type " + name + " = " + current.typeSource(declaration.Alias, 0) + ";"
+	alias := current.typeSource(declaration.Alias, 0)
+	if declaration.IsStruct {
+		alias = emptyObject
+	}
+
+	return "export type " + name + " = " + alias + ";"
 }
