@@ -47,6 +47,7 @@ func analyzeRoute(program *loader.Program, index *flow.Index, route *loader.Rout
 	}
 
 	result.Warnings = append(result.Warnings, handlerWarnings(route.Warnings)...)
+	nameRoute(result.Warnings, route)
 
 	return result
 }
