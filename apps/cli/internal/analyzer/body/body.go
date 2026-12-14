@@ -37,6 +37,10 @@ func Find(fileSet *token.FileSet, method string, handler *flow.Frame) (*analyzer
 	})
 
 	if firstRead := seen.unexplained(); found == nil && firstRead != nil {
+		if seen.raw(method) {
+			found = &analyzer.Value{}
+		}
+
 		warnings = append(warnings, analyzer.Warning{
 			Position: fileSet.Position(firstRead.Pos()), Method: method,
 			Message: "request body is read but its type is unknown",
@@ -53,6 +57,7 @@ type reads struct {
 	// unwrapped is the first one that is not a size limit around the body.
 	unwrapped  *ast.CallExpr
 	parsesForm bool
+	readAll    bool
 }
 
 func (seen *reads) note(frame *flow.Frame, call *ast.CallExpr) {
@@ -62,6 +67,8 @@ func (seen *reads) note(frame *flow.Frame, call *ast.CallExpr) {
 	if !readsBody(frame, call) {
 		return
 	}
+
+	seen.readAll = seen.readAll || analyzer.IsFunction(function, "io", "ReadAll")
 
 	if seen.first == nil {
 		seen.first = call
@@ -80,6 +87,11 @@ func (seen reads) unexplained() *ast.CallExpr {
 	}
 
 	return seen.first
+}
+
+// raw says the handler takes a body of its own, which the client must be able to send.
+func (seen reads) raw(method string) bool {
+	return seen.readAll && !seen.parsesForm && method != "GET" && method != "HEAD"
 }
 
 // readsBody is true for a call that receives r.Body as an argument.
