@@ -16,6 +16,8 @@ var errToolchainNewerThanBuild = errors.New(
 		"update nxtgo or install it with `go install github.com/francogalfre/nxtgo/cmd/nxtgo@latest`",
 )
 
+var errGoNotFound = errors.New("the go command was not found on your PATH: install Go 1.24 or later from https://go.dev/dl and run nxtgo again")
+
 // isStandardLibrary reports whether a package ships with Go: a vendor/ path, or no module and no dot in the first path element.
 func isStandardLibrary(candidate *packages.Package) bool {
 	if candidate.Module != nil {
