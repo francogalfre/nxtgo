@@ -44,6 +44,10 @@ func (current *scope) writeBytes(call *ast.CallExpr, textDefault bool) {
 	media, _, _ := strings.Cut(current.contentType, ";")
 	media = strings.TrimSpace(media)
 
+	if !strings.Contains(media, "json") {
+		current.noteWrite(write{status: effective(current.status)}, call)
+	}
+
 	switch {
 	case strings.HasPrefix(media, "text/") || (media == "" && textDefault):
 		current.addWithStatus(analyzer.KindText, nil, call)
@@ -104,6 +108,7 @@ func (current *scope) addJSON(frame *flow.Frame, expr ast.Expr, sink *ast.CallEx
 		current.warnStatus(sink)
 	}
 
+	current.noteWrite(write{status: effective(current.status), json: true}, sink)
 	current.add(analyzer.Response{Status: current.status, Kind: analyzer.KindJSON, Value: value})
 	current.warnUnknown(frame, expr, sink, value)
 }

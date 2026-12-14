@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/francogalfre/nxtgo/internal/analyzer"
+	"github.com/francogalfre/nxtgo/internal/analyzer/escape"
 	"github.com/francogalfre/nxtgo/internal/analyzer/flow"
 )
 
@@ -24,10 +25,15 @@ func Of(frame *flow.Frame, expr ast.Expr) analyzer.Value {
 
 	switch underlying := tracedFrame.Type(composite).Underlying().(type) {
 	case *types.Slice:
-		value.NonNil = true
+		value.NonNil = !escape.Rebound(frame, expr)
 	case *types.Map:
-		value.NonNil = true
 		value.Fields = mapFields(tracedFrame, composite, underlying)
+
+		if value.Fields != nil && escape.Changed(tracedFrame, composite) {
+			return analyzer.Value{Changed: true}
+		}
+
+		value.NonNil = !escape.Rebound(frame, expr)
 	}
 
 	return value

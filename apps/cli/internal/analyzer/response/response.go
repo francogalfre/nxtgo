@@ -20,13 +20,22 @@ type result struct {
 	warnings  []analyzer.Warning
 	seen      map[string]int
 	warned    map[string]bool
+	// writes counts every body write, and writeResults marks the variables assigned from one.
+	writes       int
+	writeResults map[types.Object]bool
+	doubled      map[int]bool
 }
 
 // Find walks the handler in source order, tracking the status and Content-Type set on the current path.
 func Find(fileSet *token.FileSet, method string, handler *flow.Frame) ([]analyzer.Response, []analyzer.Warning) {
-	collected := &result{fileSet: fileSet, method: method, seen: make(map[string]int), warned: make(map[string]bool)}
+	collected := &result{
+		fileSet: fileSet, method: method, seen: make(map[string]int), warned: make(map[string]bool),
+		writeResults: make(map[types.Object]bool), doubled: make(map[int]bool),
+	}
 
 	ast.Walk(&scope{result: collected, frame: handler}, handler.Body)
+
+	collected.replaceDoubled()
 
 	sort.SliceStable(collected.responses, func(left int, right int) bool {
 		return effectiveStatus(collected.responses[left]) < effectiveStatus(collected.responses[right])
@@ -36,11 +45,15 @@ func Find(fileSet *token.FileSet, method string, handler *flow.Frame) ([]analyze
 }
 
 func effectiveStatus(response analyzer.Response) int {
-	if response.Status == 0 {
+	return effective(response.Status)
+}
+
+func effective(status int) int {
+	if status == 0 {
 		return 200
 	}
 
-	return response.Status
+	return status
 }
 
 func (collected *result) add(response analyzer.Response) {

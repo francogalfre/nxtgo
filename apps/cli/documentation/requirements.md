@@ -49,6 +49,10 @@ Parsing a form is not an unknown body: it raises no warning, and neither does li
 
 If the value cannot be resolved to a concrete type (for example an `any` with no visible literal), the result is `unknown` with a warning that gives the file, method, and reason.
 
+A `map[string]any` literal keeps its typed keys only while it is read: passed to the response, kept in variables, or given to helpers nxtgo follows that only read it. Any element write, `delete`, or hand-off to code nxtgo cannot follow makes it `unknown` with a warning. A slice or map literal whose variable is passed by address to code that may overwrite it is `T[] | null`.
+
+A response body written twice on the same path (two `Encode` calls, a missing `return` after `http.Error`, an `Encode` in a loop) is `unknown` with a warning when either write is JSON. An `if` that checks the result of a write is its failure path and does not count.
+
 ## 4. JSON to TypeScript semantics
 
 This table defines the contract; every row must have its case in the test corpus.

@@ -31,13 +31,14 @@ testdata/
 
 Each case is a self-contained mini project in `testdata/go/<case>/`, with one-word names: `direct`, `unmarshal`, `helpers`, `generics`, `maps`, `locations`, `dynamic`, `statuses`, `nonjson`, `anonymous`, `marshalers`, `unresolvable` and `deletes`, in the order of the list above. `deletes` is a DELETE that only calls `w.WriteHeader(http.StatusNoContent)` and must stay `response: void`.
 
-Six cases cover the single-file output and failures:
+Seven cases cover the single-file output and failures:
 
 - `client`: every shape the typed client handles. `usage.ts` holds calls that must compile and calls marked `@ts-expect-error` that must not. `runtime.mjs` runs the generated client in Node with a stubbed `fetch`.
 - `forms`: form fields and file uploads, and `FormValue` staying a query param in `GET`.
 - `broken`: a route that fails to load is skipped with a warning while the good route still generates.
 - `variables`: a handler declared as a variable gets a warning with a fix instead of a silent skip.
 - `failures`: error statuses that return text (`http.Error`) are listed in `errors` and the client reads their bodies as text.
+- `mutated`: response values changed after they are built (a map written after its literal, a slice reset by pointer, a second `Encode`) are never typed from the literal.
 - `private`: same-named unexported types in two routes get qualified names that drop route segments repeating the type name.
 
 ```

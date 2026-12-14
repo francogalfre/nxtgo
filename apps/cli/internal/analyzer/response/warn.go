@@ -8,7 +8,15 @@ import (
 	"github.com/francogalfre/nxtgo/internal/analyzer/flow"
 )
 
+const changedHint = "set every key inside the map literal and only read it afterwards, or return a struct"
+
 func (current *scope) warnUnknown(frame *flow.Frame, expr ast.Expr, sink *ast.CallExpr, value analyzer.Value) {
+	if value.Changed {
+		current.warnAt(sink, "response map may be changed after it is built", changedHint)
+
+		return
+	}
+
 	if value.Type == nil {
 		current.warnAt(sink, "response type is unknown", unknownHint(frame, expr, sink))
 
@@ -16,7 +24,10 @@ func (current *scope) warnUnknown(frame *flow.Frame, expr ast.Expr, sink *ast.Ca
 	}
 
 	for _, field := range value.Fields {
-		if field.Value.Type == nil {
+		switch {
+		case field.Value.Changed:
+			current.warnAt(sink, "response field "+field.Name+" may be changed after it is built", changedHint)
+		case field.Value.Type == nil:
 			current.warnAt(sink, "response field "+field.Name+" is unknown",
 				"give the value a concrete type in the map literal or return a struct")
 		}
