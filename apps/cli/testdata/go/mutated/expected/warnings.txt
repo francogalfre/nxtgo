@@ -1,0 +1,6 @@
+app/api/reports/route.go GET: response map may be changed after it is built
+  set every key inside the map literal and only read it afterwards, or return a struct
+app/api/reports/route.go POST: response map may be changed after it is built
+  set every key inside the map literal and only read it afterwards, or return a struct
+app/api/stream/route.go GET: the response body is written more than once on the same path
+  return after writing the response, or collect the values and encode them once

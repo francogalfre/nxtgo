@@ -31,8 +31,9 @@ func (current *scope) call(call *ast.CallExpr) {
 		inner := *current
 		inner.frame = child
 
-		ast.Walk(&inner, child.Body)
+		written := inner.branch(child.Body.List)
 		current.absorb(&inner, false)
+		current.written = written
 
 		return
 	}
@@ -52,6 +53,8 @@ func (current *scope) known(call *ast.CallExpr, function *types.Func) bool {
 
 	switch {
 	case analyzer.IsFunction(function, "net/http", "Error") && len(call.Args) == 3:
+		status, _ := current.frame.ConstInt(call.Args[2])
+		current.noteWrite(write{status: effective(status)}, call)
 		current.addWithStatus(analyzer.KindText, call.Args[2], call)
 	case analyzer.IsFunction(function, "net/http", "Redirect") && len(call.Args) == 4:
 		current.addWithStatus(analyzer.KindNone, call.Args[3], call)

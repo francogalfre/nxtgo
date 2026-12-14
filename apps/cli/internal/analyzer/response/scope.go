@@ -15,20 +15,28 @@ type scope struct {
 	status        int
 	statusUnknown bool
 	contentType   string
+	// written lists the bodies that may already be sent on this path.
+	written []write
 }
 
 func (current *scope) Visit(node ast.Node) ast.Visitor {
 	switch typed := node.(type) {
 	case *ast.BlockStmt:
-		return current.branch(typed.List)
+		current.branch(typed.List)
+
+		return nil
 	case *ast.CaseClause:
 		for _, expression := range typed.List {
 			ast.Walk(current, expression)
 		}
 
-		return current.branch(typed.Body)
+		current.branch(typed.Body)
+
+		return nil
 	case *ast.CommClause:
-		return current.branch(typed.Body)
+		current.branch(typed.Body)
+
+		return nil
 	case *ast.DeferStmt:
 		current.deferred(typed.Call)
 
@@ -39,12 +47,45 @@ func (current *scope) Visit(node ast.Node) ast.Visitor {
 		return nil
 	case *ast.CallExpr:
 		current.call(typed)
+	default:
+		return current.statement(node)
 	}
 
 	return current
 }
 
-func (current *scope) branch(statements []ast.Stmt) ast.Visitor {
+// statement handles the nodes that change which writes can follow each other.
+func (current *scope) statement(node ast.Node) ast.Visitor {
+	switch typed := node.(type) {
+	case *ast.IfStmt:
+		current.ifStatement(typed)
+	case *ast.SwitchStmt:
+		current.walk(typed.Init, typed.Tag)
+		current.clauses(typed.Body)
+	case *ast.TypeSwitchStmt:
+		current.walk(typed.Init, typed.Assign)
+		current.clauses(typed.Body)
+	case *ast.SelectStmt:
+		current.clauses(typed.Body)
+	case *ast.ForStmt:
+		current.walk(typed.Init, typed.Cond, typed.Post)
+		current.loop(typed.Body, typed)
+	case *ast.RangeStmt:
+		current.walk(typed.X)
+		current.loop(typed.Body, typed)
+	case *ast.FuncLit:
+		current.closure(typed.Body)
+	case *ast.AssignStmt:
+		current.assignment(typed)
+	default:
+		return current
+	}
+
+	return nil
+}
+
+// branch walks a block and returns the bodies sent by the end of it, even when it leaves the path.
+func (current *scope) branch(statements []ast.Stmt) []write {
 	inner := *current
 
 	for _, statement := range statements {
@@ -53,7 +94,7 @@ func (current *scope) branch(statements []ast.Stmt) ast.Visitor {
 
 	current.absorb(&inner, endsPath(statements))
 
-	return nil
+	return inner.written
 }
 
 // absorb keeps the status and Content-Type of a block that falls through only when they did not change.
@@ -61,6 +102,8 @@ func (current *scope) absorb(inner *scope, endsPath bool) {
 	if endsPath {
 		return
 	}
+
+	current.written = inner.written
 
 	if inner.status != current.status || inner.statusUnknown {
 		current.statusUnknown = true

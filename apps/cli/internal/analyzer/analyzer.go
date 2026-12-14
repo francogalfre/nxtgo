@@ -36,6 +36,8 @@ type Value struct {
 	NonNil bool
 	// Fields is set for a map[string]any literal, sorted by key.
 	Fields []Field
+	// Changed marks a map literal that may be written after it is built; its Type is nil.
+	Changed bool
 }
 
 type Response struct {
