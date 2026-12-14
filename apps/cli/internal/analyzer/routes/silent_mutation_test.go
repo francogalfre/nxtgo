@@ -27,6 +27,8 @@ func handler(body string) string {
 }
 
 func TestMutatedMapResponseIsUnknown(t *testing.T) {
+	t.Parallel()
+
 	const literal = "res := map[string]any{\"a\": 1, \"user\": map[string]any{\"id\": 1}}\n"
 
 	cases := map[string]string{
@@ -50,12 +52,13 @@ func TestMutatedMapResponseIsUnknown(t *testing.T) {
 		"element of outer": "outer := map[string]any{\"in\": res}\nouter[\"in\"].(map[string]any)[\"a\"] = \"x\"",
 	}
 
+	sources := map[string]string{}
 	for name, mutation := range cases {
+		sources[name] = handler(literal + mutation + "\njson.NewEncoder(w).Encode(res)")
+	}
+
+	for name, route := range analyzeHandlers(t, sources) {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			route := analyzeHandler(t, handler(literal+mutation+"\njson.NewEncoder(w).Encode(res)"))
-
 			assertWarned(t, route, "may be changed")
 
 			for _, response := range route.Methods[0].Responses {
@@ -68,6 +71,8 @@ func TestMutatedMapResponseIsUnknown(t *testing.T) {
 }
 
 func TestMutatedMapFieldAndArgumentAreUnknown(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]string{
 		"field variable": "in := map[string]any{\"a\": 1}\nres := map[string]any{\"in\": in}\nin[\"a\"] = \"x\"\n" +
 			"json.NewEncoder(w).Encode(res)",
@@ -75,16 +80,21 @@ func TestMutatedMapFieldAndArgumentAreUnknown(t *testing.T) {
 		"empty literal":    "res := map[string]any{}\nres[\"a\"] = 1\njson.NewEncoder(w).Encode(res)",
 	}
 
+	sources := map[string]string{}
 	for name, body := range cases {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		sources[name] = handler(body)
+	}
 
-			assertWarned(t, analyzeHandler(t, handler(body)), "may be changed")
+	for name, route := range analyzeHandlers(t, sources) {
+		t.Run(name, func(t *testing.T) {
+			assertWarned(t, route, "may be changed")
 		})
 	}
 }
 
 func TestReadOnlyMapStaysTyped(t *testing.T) {
+	t.Parallel()
+
 	const literal = "res := map[string]any{\"a\": 1, \"user\": map[string]any{\"id\": 1}}\n"
 
 	cases := map[string]string{
@@ -99,12 +109,13 @@ func TestReadOnlyMapStaysTyped(t *testing.T) {
 		"wrapped":    literal + `json.NewEncoder(w).Encode(box{res})`,
 	}
 
+	sources := map[string]string{}
 	for name, body := range cases {
+		sources[name] = handler(body)
+	}
+
+	for name, route := range analyzeHandlers(t, sources) {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			route := analyzeHandler(t, handler(body))
-
 			if len(route.Warnings) != 0 || len(route.Methods[0].Responses) != 1 {
 				t.Fatalf("got %+v %v", route.Warnings, responseTypes(route))
 			}
@@ -118,6 +129,8 @@ func TestReadOnlyMapStaysTyped(t *testing.T) {
 }
 
 func TestSliceNilability(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]struct {
 		body   string
 		nonNil bool
@@ -130,11 +143,16 @@ func TestSliceNilability(t *testing.T) {
 		"passed by value":     {"items := []Item{}\nsend(w, items)", true},
 	}
 
+	sources := map[string]string{}
+	for name, test := range cases {
+		sources[name] = handler(test.body)
+	}
+
+	analyzed := analyzeHandlers(t, sources)
+
 	for name, test := range cases {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			route := analyzeHandler(t, handler(test.body))
+			route := analyzed[name]
 
 			if got := responseTypes(route); !slices.Equal(got, []string{"JSON:[]Item"}) {
 				t.Fatalf("got %v", got)

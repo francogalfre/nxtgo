@@ -2,6 +2,9 @@ package routes
 
 import (
 	"context"
+	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,10 +19,21 @@ const handlerHeader = "package route\n\nimport (\n\t\"bytes\"\n\t\"encoding/json
 func analyzeHandler(t *testing.T, source string) analyzer.Route {
 	t.Helper()
 
-	appDirectory := writeProject(t, t.TempDir(), map[string]string{
-		"go.mod":                "module example.com/silent\n\ngo 1.24\n",
-		"app/api/item/route.go": handlerHeader + source,
-	})
+	return analyzeHandlers(t, map[string]string{"item": source})["item"]
+}
+
+// analyzeHandlers loads every source as one route of a single project, so the Go packages load only once.
+func analyzeHandlers(t *testing.T, sources map[string]string) map[string]analyzer.Route {
+	t.Helper()
+
+	names := slices.Sorted(maps.Keys(sources))
+	files := map[string]string{"go.mod": "module example.com/silent\n\ngo 1.24\n"}
+
+	for index, name := range names {
+		files[fmt.Sprintf("app/api/case%02d/route.go", index)] = handlerHeader + sources[name]
+	}
+
+	appDirectory := writeProject(t, t.TempDir(), files)
 
 	found, _, err := routes.Find(appDirectory)
 	if err != nil {
@@ -31,7 +45,17 @@ func analyzeHandler(t *testing.T, source string) analyzer.Route {
 		t.Fatal(err)
 	}
 
-	return Analyze(loaded)[0]
+	analyzed := Analyze(loaded)
+	if len(analyzed) != len(names) {
+		t.Fatalf("got %d routes, want %d", len(analyzed), len(names))
+	}
+
+	byName := map[string]analyzer.Route{}
+	for index, name := range names {
+		byName[name] = analyzed[index]
+	}
+
+	return byName
 }
 
 func responseTypes(route analyzer.Route) []string {

@@ -25,6 +25,8 @@ func valid(w http.ResponseWriter, r *http.Request) bool {
 `
 
 func TestBodyWrittenTwiceIsUnknown(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]struct {
 		body string
 		want []string
@@ -41,11 +43,16 @@ func TestBodyWrittenTwiceIsUnknown(t *testing.T) {
 		"helper": {"writeJSON(w, http.StatusOK, A{})\nwriteJSON(w, http.StatusOK, A{})", []string{"Unknown:", "Text:"}},
 	}
 
+	sources := map[string]string{}
+	for name, test := range cases {
+		sources[name] = writeHelpers + "func GET(w http.ResponseWriter, r *http.Request) {\n" + test.body + "\n}"
+	}
+
+	analyzed := analyzeHandlers(t, sources)
+
 	for name, test := range cases {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			route := analyzeHandler(t, writeHelpers+"func GET(w http.ResponseWriter, r *http.Request) {\n"+test.body+"\n}")
+			route := analyzed[name]
 
 			assertWarned(t, route, "more than once")
 
@@ -57,6 +64,8 @@ func TestBodyWrittenTwiceIsUnknown(t *testing.T) {
 }
 
 func TestExclusiveWritesStayTyped(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]string{
 		"early return":  "if r.URL.Path == \"/x\" { json.NewEncoder(w).Encode(A{}); return }\njson.NewEncoder(w).Encode(A{})",
 		"if else":       "if r.URL.Path == \"/x\" { json.NewEncoder(w).Encode(A{}) } else { json.NewEncoder(w).Encode(A{1}) }",
@@ -68,12 +77,13 @@ func TestExclusiveWritesStayTyped(t *testing.T) {
 		"return in for": "for range 3 { json.NewEncoder(w).Encode(A{}); return }",
 	}
 
+	sources := map[string]string{}
 	for name, body := range cases {
+		sources[name] = writeHelpers + "func GET(w http.ResponseWriter, r *http.Request) {\n" + body + "\n}"
+	}
+
+	for name, route := range analyzeHandlers(t, sources) {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			route := analyzeHandler(t, writeHelpers+"func GET(w http.ResponseWriter, r *http.Request) {\n"+body+"\n}")
-
 			if hasWarning(route, "more than once") {
 				t.Fatalf("got %+v", route.Warnings)
 			}
