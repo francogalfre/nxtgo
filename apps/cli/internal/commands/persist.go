@@ -8,7 +8,8 @@ import (
 	"github.com/francogalfre/nxtgo/internal/configuration/questions"
 )
 
-// persistFlags saves an explicit --zod, --no-zod or --all to the nxtgo key and returns the line to print, empty when nothing changed.
+// persistFlags saves the flags of a run with --zod, --no-zod or --all and returns the line to print, empty when nothing changed.
+// --in and --out are saved with them, so a later plain run reads and writes the same folders.
 func persistFlags(overrides configuration.Overrides, env environment) (string, error) {
 	if overrides.Zod == nil && !overrides.All {
 		return "", nil
@@ -25,7 +26,7 @@ func persistFlags(overrides configuration.Overrides, env environment) (string, e
 		base.Scripts = false
 	}
 
-	updated := configuration.Merge(base, configuration.Overrides{Zod: overrides.Zod, All: overrides.All})
+	updated := configuration.Merge(base, overrides)
 	if found && updated == saved {
 		return "", nil
 	}
@@ -40,6 +41,14 @@ func persistFlags(overrides configuration.Overrides, env environment) (string, e
 // flagsLabel names the flags the way the user typed them.
 func flagsLabel(overrides configuration.Overrides) string {
 	var names []string
+
+	if overrides.In != "" {
+		names = append(names, "--in "+overrides.In)
+	}
+
+	if overrides.Out != "" {
+		names = append(names, "--out "+overrides.Out)
+	}
 
 	if overrides.Zod != nil && *overrides.Zod {
 		names = append(names, "--zod")
