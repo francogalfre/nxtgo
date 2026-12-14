@@ -18,6 +18,7 @@ type finder struct {
 	keys      map[string]bool
 	lists     map[string]bool
 	fields    map[string]bool
+	repeated  map[string]bool
 	multipart bool
 	warned    map[token.Pos]bool
 	result    []analyzer.Warning
@@ -27,7 +28,8 @@ type finder struct {
 func Find(fileSet *token.FileSet, method string, handler *flow.Frame) ([]string, []string, *analyzer.Form, []analyzer.Warning) {
 	found := &finder{
 		fileSet: fileSet, method: method, hasForm: method == "POST" || method == "PUT" || method == "PATCH",
-		keys: make(map[string]bool), lists: make(map[string]bool), fields: make(map[string]bool), warned: make(map[token.Pos]bool),
+		keys: make(map[string]bool), lists: make(map[string]bool), fields: make(map[string]bool),
+		repeated: make(map[string]bool), warned: make(map[token.Pos]bool),
 	}
 
 	handler.Calls(found.requestCall)
@@ -43,7 +45,7 @@ func (found *finder) form() *analyzer.Form {
 
 	form := &analyzer.Form{Multipart: found.multipart}
 	for _, name := range sortedNames(found.fields) {
-		form.Fields = append(form.Fields, analyzer.FormField{Name: name, File: found.fields[name]})
+		form.Fields = append(form.Fields, analyzer.FormField{Name: name, File: found.fields[name], Repeated: found.repeated[name]})
 	}
 
 	return form
@@ -74,6 +76,7 @@ func (found *finder) record(frame *flow.Frame, key ast.Expr, at ast.Node, kind s
 	default:
 		found.fields[name] = found.fields[name] || kind == fileSource
 		found.multipart = found.multipart || kind == fileSource
+		found.repeated[name] = found.repeated[name] || isIndex(at)
 	}
 }
 
@@ -99,7 +102,7 @@ func (found *finder) warn(node ast.Node, kind sourceKind) {
 	found.result = append(found.result, warning)
 }
 
-// isIndex reports whether the read is query["key"], which returns every value of the key.
+// isIndex reports whether the read is values["key"], which returns every value of the key.
 func isIndex(at ast.Node) bool {
 	_, ok := at.(*ast.IndexExpr)
 
