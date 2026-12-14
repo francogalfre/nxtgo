@@ -57,7 +57,7 @@ func POST(w http.ResponseWriter, r *http.Request) {
 npx nxtgo
 ```
 
-nxtgo reads the handler, follows the types it uses, and writes `types/go/api.ts`. The first run asks a few questions and saves the answers in `package.json`, so later runs go straight to the output. If you answer yes to running on `dev` and `build`, the `predev` and `prebuild` scripts keep the types fresh, and you never need to run nxtgo by hand again. For live updates while you code, keep `npx nxtgo --watch` running in a second terminal.
+nxtgo reads the handler, follows the types it uses, and writes `types/go/api.ts` (`src/types/go/api.ts` when your routes are in `src/app`). The first run asks a few questions and saves the answers in `package.json`, so later runs go straight to the output. If you answer yes to running on `dev` and `build`, the `predev` and `prebuild` scripts keep the types fresh, and you never need to run nxtgo by hand again. For live updates while you code, keep `npx nxtgo --watch` running in a second terminal.
 
 For the route above, the generated file starts like this:
 
@@ -83,7 +83,7 @@ const note = await api("POST /api/notes", { body: { id: 1, title: "Hello" } });
 note.title; // string
 ```
 
-The import path follows your `--out` folder and your tsconfig `paths` alias. If you use `--out src/types/go` or another alias, change the path to match.
+The import path follows your `--out` folder and your tsconfig `paths` alias. The default output (`types/go`, or `src/types/go` for `src/app`) works with the usual `@/*` alias. If you use another `--out` or alias, change the path to match.
 
 The route name and the arguments are checked by TypeScript, and the response has the type of the Go struct the handler writes.
 
