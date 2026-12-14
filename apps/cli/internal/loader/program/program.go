@@ -26,6 +26,11 @@ func Load(ctx context.Context, appDirectory string, routes []discovery.Route) (*
 		return nil, fmt.Errorf("find go.mod above %s: %w", absoluteApp, err)
 	}
 
+	// Route files are already resolved; the module root must match them when the project is opened through a symlink.
+	if resolved, resolveErr := filepath.EvalSymlinks(moduleRoot); resolveErr == nil {
+		moduleRoot = resolved
+	}
+
 	program := &loader.Program{FileSet: token.NewFileSet(), ModuleRoot: moduleRoot, ModulePath: modulePath}
 	parsed := make([]loader.Route, len(routes))
 
