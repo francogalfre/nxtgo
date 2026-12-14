@@ -18,8 +18,10 @@ import (
 
 // session is one --watch run: the settings and the Go folders seen on the last good load.
 type session struct {
-	settings    configuration.Config
-	flags       configuration.Overrides
+	settings configuration.Config
+	// overrides stay over the package.json key on every run; unsaved are the flags still to be saved to it.
+	overrides   configuration.Overrides
+	unsaved     configuration.Overrides
 	env         environment
 	root        string
 	packageDirs []string
@@ -40,20 +42,15 @@ func watchGenerated(ctx context.Context, settings configuration.Config, flags co
 
 	fmt.Fprintf(env.standardOutput, "  %s\n\n", env.theme.Muted("Watching "+settings.In+" and the Go packages it imports, press ctrl+c to stop"))
 
-	current := &session{settings: settings, flags: flags, env: env, root: root}
+	current := &session{settings: settings, overrides: flags, unsaved: flags, env: env, root: root}
 
 	return watcher.Run(ctx, watcher.Options{Root: root, Directories: current.directories, Regenerate: current.regenerate, Warn: current.warn})
 }
 
 func (current *session) regenerate(ctx context.Context) {
 	started := time.Now()
-	run := &pipeline{settings: current.settings}
 
-	err := run.runInMemory(ctx)
-	if err == nil {
-		_, err = run.persist()
-	}
-
+	run, err := current.generate(ctx)
 	if err != nil {
 		current.report(current.env.theme.Error("✗"), strings.TrimSpace(err.Error()))
 
@@ -70,6 +67,25 @@ func (current *session) regenerate(ctx context.Context) {
 	fmt.Fprint(current.env.standardOutput, warningBlock(current.env, fresh))
 }
 
+// generate reads the config again, because package.json is watched, and writes the files.
+func (current *session) generate(ctx context.Context) (*pipeline, error) {
+	settings, _, err := load(current.overrides)
+	if err != nil {
+		return nil, err
+	}
+
+	current.settings = settings
+	run := &pipeline{settings: settings}
+
+	if err := run.runInMemory(ctx); err != nil {
+		return nil, err
+	}
+
+	_, err = run.persist()
+
+	return run, err
+}
+
 // warn shows a watcher error as a warning; watching goes on.
 func (current *session) warn(err error) {
 	fmt.Fprint(current.env.standardOutput, warningBlock(current.env, []warnings.Item{{
@@ -80,8 +96,8 @@ func (current *session) warn(err error) {
 
 // saveFlags saves the explicit flags once; empty flags are a no-op, so later runs do nothing.
 func (current *session) saveFlags() {
-	saved, err := persistFlags(current.flags, current.env)
-	current.flags = configuration.Overrides{}
+	saved, err := persistFlags(current.unsaved, current.env)
+	current.unsaved = configuration.Overrides{}
 
 	if err != nil {
 		current.report(current.env.theme.Error("✗"), strings.TrimSpace(err.Error()))

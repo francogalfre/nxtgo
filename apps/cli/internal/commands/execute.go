@@ -100,18 +100,9 @@ func saveWizardAnswers(settings configuration.Config, asked bool, env environmen
 
 // settle returns the config and whether the wizard answered; the wizard answers are saved by the caller.
 func settle(overrides configuration.Overrides, env environment) (configuration.Config, bool, error) {
-	saved, found, err := packagejson.Read(projectRoot)
-	if err != nil {
-		return configuration.Config{}, false, err
-	}
-
-	if found {
-		return configuration.Merge(saved, overrides), false, nil
-	}
-
-	suggested := configuration.Merge(questions.Detect(projectRoot), overrides)
-	if !env.interactive {
-		return suggested, false, nil
+	suggested, found, err := load(overrides)
+	if err != nil || found || !env.interactive {
+		return suggested, false, err
 	}
 
 	showHeader(env)
@@ -124,6 +115,20 @@ func settle(overrides configuration.Overrides, env environment) (configuration.C
 	fmt.Fprintln(env.standardOutput)
 
 	return answers, true, nil
+}
+
+// load is the config a run uses: the saved key, or what the project suggests when it is missing, under the flags.
+func load(overrides configuration.Overrides) (configuration.Config, bool, error) {
+	saved, found, err := packagejson.Read(projectRoot)
+	if err != nil {
+		return configuration.Config{}, false, err
+	}
+
+	if !found {
+		saved = questions.Detect(projectRoot)
+	}
+
+	return configuration.Merge(saved, overrides), found, nil
 }
 
 func showHeader(env environment) {
