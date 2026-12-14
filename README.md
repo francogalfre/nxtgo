@@ -218,12 +218,12 @@ The wizard saves its answers under a `"nxtgo"` key in `package.json`. Flags over
 | `--out <dir>` | Folder that `api.ts` is written to |
 | `--zod` / `--no-zod` | Generate Zod schemas, or not |
 | `--all` | Also include every exported non-interface named type of the module packages your routes import (scope `all`) |
-| `--yes` | Do not ask questions. Use saved answers or defaults, and do not write `package.json` |
+| `--yes` | Do not ask questions. Use saved answers or defaults. Explicit `--zod`, `--no-zod` and `--all` are still saved to `package.json` |
 | `--watch` | Generate once, then regenerate when Go files change |
 | `--check` | Write nothing, and exit 1 when the generated types are out of date |
 | `--version` | Print the version and exit |
 
-By default, `api.ts` only has the types your routes use. Scope `all` adds the rest of the module's named types, which is useful when your frontend imports types that no route returns.
+By default, `api.ts` only has the types your routes use. Scope `all` adds the other exported types of the packages your routes import, which is useful when your frontend imports types that no route returns.
 
 `--zod` with `--no-zod`, and `--watch` with `--check`, cannot be used together.
 

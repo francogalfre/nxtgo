@@ -28,7 +28,7 @@ const helpFlags = `  --in <dir>     folder that holds the routes, such as app or
   --out <dir>    folder the TypeScript files are written to
   --zod          generate Zod schemas
   --no-zod       do not generate Zod schemas
-  --all          include every exported struct of the module
+  --all          include every exported non-interface type of the packages your routes import
   --yes          do not ask questions; use saved answers or defaults
   --watch        regenerate when Go files change
   --check        write nothing; exit 1 when the generated types are out of date

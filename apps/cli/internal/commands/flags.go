@@ -28,7 +28,7 @@ func parseFlags(arguments []string, standardError io.Writer) (parsed parsedFlags
 
 	flags.StringVar(&parsed.overrides.In, "in", "", "folder that holds the routes, such as app or src/app")
 	flags.StringVar(&parsed.overrides.Out, "out", "", "folder the TypeScript files are written to")
-	flags.BoolVar(&parsed.overrides.All, "all", false, "include every exported struct of the module")
+	flags.BoolVar(&parsed.overrides.All, "all", false, "include every exported non-interface type of the packages your routes import")
 	flags.BoolVar(&parsed.yes, "yes", false, "do not ask questions; use saved answers or defaults")
 	flags.BoolVar(&parsed.watch, "watch", false, "regenerate when Go files change")
 	flags.BoolVar(&parsed.check, "check", false, "write nothing and exit 1 when the generated types are out of date")

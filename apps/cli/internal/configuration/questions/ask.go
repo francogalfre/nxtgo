@@ -69,7 +69,7 @@ func (s *session) scope(value string) string {
 
 	options := []field.Option{
 		{Value: configuration.ScopeRoutes, Label: "Those used by the routes"},
-		{Value: configuration.ScopeAll, Label: "Every exported struct in the module", Note: AllScopeWarning},
+		{Value: configuration.ScopeAll, Label: "Every exported type of the packages routes import", Note: AllScopeWarning},
 	}
 
 	answer, err := field.Choose(s.out, s.theme, "Which structs to include?", options, value)

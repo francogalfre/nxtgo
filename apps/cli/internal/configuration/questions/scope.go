@@ -1,4 +1,4 @@
 package questions
 
-// AllScopeWarning is shown when the user chooses every exported struct.
+// AllScopeWarning is shown when the user chooses every exported type.
 const AllScopeWarning = "scope all may expose internal fields to the frontend"
