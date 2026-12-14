@@ -3,6 +3,7 @@ package response
 import (
 	"go/ast"
 	"go/types"
+	"strings"
 
 	"github.com/francogalfre/nxtgo/internal/analyzer"
 	"github.com/francogalfre/nxtgo/internal/analyzer/flow"
@@ -60,6 +61,10 @@ func (current *scope) warnUnfollowed(call *ast.CallExpr, function *types.Func) {
 		return
 	}
 
+	if current.passesWriter(call) {
+		current.poison(call)
+	}
+
 	current.warnAt(call, "call to "+name+" is not followed",
 		"it receives the request or the response writer, so its reads and writes may be missing; "+
 			"do them in the handler or in a helper inside the module at most two calls deep")
@@ -78,18 +83,20 @@ func (current *scope) warnAt(node ast.Node, message string, hint string) {
 }
 
 func unknownHint(frame *flow.Frame, expr ast.Expr, sink *ast.CallExpr) string {
+	if expr == nil {
+		return "nxtgo cannot see the JSON inside these bytes; send a struct with json.NewEncoder(w).Encode instead"
+	}
+
 	typeName := "unknown"
 	suggestion := "pass a struct or a map literal with concrete values instead"
 
-	if expr != nil {
-		if t := frame.Type(expr); t != nil {
-			typeName = types.TypeString(t, nil)
-		}
+	if t := frame.Type(expr); t != nil {
+		typeName = types.TypeString(t, nil)
+	}
 
-		tracedFrame, traced := frame.Trace(expr)
-		if origin, ok := traced.(*ast.CallExpr); ok && tracedFrame.Callee(origin) != nil {
-			suggestion = "return a concrete type from " + tracedFrame.Callee(origin).Name() + " instead"
-		}
+	tracedFrame, traced := frame.Trace(expr)
+	if origin, ok := traced.(*ast.CallExpr); ok && tracedFrame.Callee(origin) != nil {
+		suggestion = "return a concrete type from " + tracedFrame.Callee(origin).Name() + " instead"
 	}
 
 	return "the value passed to " + frame.Callee(sink).Name() + " has static type " + typeName + "; " + suggestion
@@ -101,5 +108,16 @@ func isHarmless(function *types.Func) bool {
 		return true
 	}
 
-	return function.Pkg() != nil && harmless[function.Pkg().Path()+"."+function.Name()]
+	if function.Pkg() == nil {
+		return false
+	}
+
+	switch path := function.Pkg().Path(); path {
+	case "log", "log/slog":
+		return true
+	case "fmt":
+		return strings.HasPrefix(function.Name(), "Sprint") || function.Name() == "Errorf"
+	default:
+		return harmless[path+"."+function.Name()]
+	}
 }

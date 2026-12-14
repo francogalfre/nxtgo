@@ -42,6 +42,17 @@ func (current *scope) clauses(body *ast.BlockStmt) {
 	current.written = after
 }
 
+func (current *scope) iteration(statement ast.Node) {
+	switch typed := statement.(type) {
+	case *ast.ForStmt:
+		current.walk(typed.Init, typed.Cond, typed.Post)
+		current.loop(typed.Body, typed)
+	case *ast.RangeStmt:
+		current.walk(typed.X)
+		current.loop(typed.Body, typed)
+	}
+}
+
 // loop counts a body write that falls through twice, since the next iteration repeats it.
 func (current *scope) loop(body *ast.BlockStmt, sink ast.Node) {
 	before := current.written
@@ -59,14 +70,18 @@ func (current *scope) loop(body *ast.BlockStmt, sink ast.Node) {
 
 // closure walks a function literal, whose writes happen only where it is called.
 func (current *scope) closure(body *ast.BlockStmt) {
-	before := current.written
-	current.written = nil
+	before, returned := current.written, current.returned
+	current.written, current.returned = nil, nil
 	current.walk(body)
-	current.written = before
+	current.written, current.returned = before, returned
 }
 
 func (current *scope) assignment(statement *ast.AssignStmt) {
 	writes := current.writes
+
+	if allBlank(statement.Lhs) && len(statement.Rhs) == 1 {
+		current.discard(statement.Rhs[0])
+	}
 
 	for _, expression := range statement.Rhs {
 		current.walk(expression)
