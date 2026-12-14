@@ -2,6 +2,12 @@
 
 import { z } from "zod";
 
+export const PostApiGalleryFormSchema = z.object({
+  caption: z.union([z.string(), z.array(z.string())]).optional(),
+  photos: z.union([z.instanceof(Blob), z.array(z.instanceof(Blob))]).optional(),
+  tag: z.union([z.string(), z.array(z.string())]).optional(),
+});
+
 export const GetApiProfileQuerySchema = z.object({
   name: z.string().optional(),
 });
