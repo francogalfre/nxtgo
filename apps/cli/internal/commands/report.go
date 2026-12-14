@@ -2,7 +2,6 @@ package commands
 
 import (
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"github.com/francogalfre/nxtgo/internal/discovery"
@@ -69,31 +68,6 @@ func newWarnings(previous map[warnings.Item]bool, items []warnings.Item) ([]warn
 	}
 
 	return fresh, current
-}
-
-// projectRelative shows a path from the project root, the same way as the warnings of the analyzer.
-func projectRelative(path string) string {
-	absoluteRoot, rootErr := filepath.Abs(projectRoot)
-	if rootErr != nil || !filepath.IsAbs(path) {
-		return filepath.ToSlash(path)
-	}
-
-	relative, err := filepath.Rel(absoluteRoot, path)
-	if err != nil {
-		return filepath.ToSlash(path)
-	}
-
-	return filepath.ToSlash(relative)
-}
-
-// projectRelativeText shortens the absolute project root inside a message, so file paths read from the project root.
-func projectRelativeText(text string) string {
-	absoluteRoot, err := filepath.Abs(projectRoot)
-	if err != nil {
-		return text
-	}
-
-	return strings.ReplaceAll(text, absoluteRoot+string(filepath.Separator), "")
 }
 
 func count(number int, noun string) string {

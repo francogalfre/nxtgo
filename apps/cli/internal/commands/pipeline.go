@@ -132,7 +132,7 @@ func noRouteLoadsError(in string, skipped []discovery.Warning) error {
 
 	messages := make([]string, 0, len(skipped))
 	for _, warning := range skipped {
-		messages = append(messages, warning.Directory+": "+warning.Message)
+		messages = append(messages, projectRelative(warning.Directory)+": "+projectRelativeText(warning.Message))
 	}
 
 	return fmt.Errorf("no route could be loaded, nothing was written:\n%s", strings.Join(messages, "\n"))
