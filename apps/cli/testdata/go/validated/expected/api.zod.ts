@@ -41,7 +41,7 @@ export const CreateOrderRequestSchema = z.object({
   lines: z.array(LineSchema).min(1).max(50),
   codes: z.array(z.string()).length(3),
   accepted: z.boolean().refine((value) => value),
-  discount: z.union([z.literal(0), z.number().min(0).max(100)]).optional(),
+  discount: z.number().min(0).max(100).optional(),
   // nxtgo: unsupported validate tag "dive"
   // nxtgo: unsupported validate tag "min=1"
   tags: z.array(z.string()).optional(),
@@ -50,6 +50,24 @@ export const CreateOrderRequestSchema = z.object({
   category: CategorySchema,
   lines2: PageSchema(LineSchema),
   hierarchy: z.unknown(),
+});
+
+export const KindSchema = z.enum(["", "user"]);
+
+export const RoleSchema = z.enum(["", "admin", "member"]);
+
+export const MemberSchema = z.object({
+  id: z.number(),
+  active: z.boolean(),
+  age: z.number(),
+  alias: z.string(),
+  avatar: z.string(),
+  seats: z.number().min(1).optional(),
+  backup: z.email().optional(),
+  kind: KindSchema.refine((value) => String(value) !== ""),
+  role: z.enum(["admin", "member"]),
+  fallback: z.union([z.literal(""), z.enum(["admin", "member"])]).optional(),
+  second: RoleSchema.refine((value) => String(value) !== ""),
 });
 
 export const UpdateOrderRequestSchema = z.object({

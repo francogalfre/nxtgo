@@ -9,7 +9,7 @@ import (
 
 // format applies email, url or uuid, which only strings have. Zod 4 has them as top level schemas.
 func (plan *Plan) format(name string) bool {
-	if plan.subject != subjectString {
+	if plan.named || plan.subject != subjectString {
 		return false
 	}
 

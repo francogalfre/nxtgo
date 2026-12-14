@@ -35,16 +35,34 @@ export interface Customer {
   address?: Address;
 }
 
+export type Kind = "" | "user";
+
 export interface Line {
   sku: string;
   quantity: number;
   price: number;
 }
 
+export interface Member {
+  id: number;
+  active: boolean | null;
+  age?: number;
+  alias: string | null;
+  avatar: string | null;
+  seats?: number;
+  backup?: string;
+  kind: Kind;
+  role: Role;
+  fallback: Role;
+  second?: Role;
+}
+
 export interface Page<T> {
   items: T[] | null;
   total: number;
 }
+
+export type Role = "" | "admin" | "member";
 
 export interface Tree<T> {
   value: T;
@@ -56,6 +74,8 @@ export interface UpdateOrderRequest {
 }
 
 export interface Routes {
+  "POST /api/members": { body: Member; response: Member; errors: { 400: string } };
+  "PUT /api/members": { body: Member; response: Member; errors: { 400: string } };
   "POST /api/orders": { body: CreateOrderRequest; response: Record<string, string>; errors: { 400: string } };
   "PUT /api/orders/[id]": { params: { id: string }; query: { notify?: string }; body: UpdateOrderRequest; response: UpdateOrderRequest; errors: { 400: string } };
 }
@@ -67,6 +87,8 @@ const responseKinds: { [route: string]: ResponseKind | undefined } = {};
 
 // How to read an error body, by status. Statuses not listed here are parsed as JSON when possible, else text.
 const errorKinds: { [route: string]: { [status: number]: "text" | "json" } | undefined } = {
+  "POST /api/members": { 400: "text" },
+  "PUT /api/members": { 400: "text" },
   "POST /api/orders": { 400: "text" },
   "PUT /api/orders/[id]": { 400: "text" },
 };

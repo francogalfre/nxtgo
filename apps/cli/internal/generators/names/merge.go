@@ -77,6 +77,11 @@ func describe(out *strings.Builder, current semantics.Type, class map[semantics.
 
 	for _, field := range current.Fields {
 		fmt.Fprintf(out, "%q %t %q:", field.Name, field.Optional, field.Validate)
+
+		if field.Validate != "" {
+			fmt.Fprintf(out, "%d %t ", field.Scalar, field.Nilable)
+		}
+
 		describe(out, field.Type, class)
 	}
 

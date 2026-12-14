@@ -24,6 +24,10 @@ type Plan struct {
 	Unsupported []string
 
 	subject subject
+	// named types are written as their own schema, which may be a z.enum without string checks.
+	named bool
+	// nilable fields are empty only when nil, so their zero value is checked like any other.
+	nilable bool
 	version zod.Version
 	// lowerBound is set when a check already rejects the zero value, so required adds nothing.
 	lowerBound bool
@@ -41,9 +45,15 @@ const (
 	subjectArray
 )
 
-// Parse reads a validate tag for a property whose type, without null, is core.
-func Parse(raw string, core semantics.Type, version zod.Version) Plan {
-	plan := Plan{subject: subjectOf(core), version: version}
+// Parse reads the validate tag of a property whose type, without null, is core.
+func Parse(field semantics.Field, core semantics.Type, version zod.Version) Plan {
+	plan := Plan{subject: subjectOf(core), nilable: field.Nilable, version: version}
+	raw := field.Validate
+
+	if core.Kind == semantics.KindRef {
+		plan.named = true
+		plan.subject = scalarSubjects[field.Scalar]
+	}
 
 	if raw == "" || raw == "-" {
 		return plan
@@ -75,6 +85,12 @@ func (plan *Plan) rejectsNil() bool {
 	}
 
 	return plan.subject != subjectArray || plan.lowerBound
+}
+
+var scalarSubjects = map[semantics.Scalar]subject{
+	semantics.ScalarString:  subjectString,
+	semantics.ScalarNumber:  subjectNumber,
+	semantics.ScalarBoolean: subjectBoolean,
 }
 
 func subjectOf(core semantics.Type) subject {
@@ -130,9 +146,18 @@ func (plan *Plan) apply(tag string) bool {
 
 // requireValue adds the check that makes a Go zero value fail, for the types where that is expressible.
 func (plan *Plan) requireValue() {
+	if plan.nilable {
+		return
+	}
+
 	switch plan.subject {
 	case subjectString:
-		if !plan.lowerBound && plan.Base == "" {
+		switch {
+		case plan.lowerBound || plan.Base != "":
+		case plan.named:
+			// String() keeps TypeScript from rejecting the comparison when the union has no "".
+			plan.Calls = append(plan.Calls, `.refine((value) => String(value) !== "")`)
+		default:
 			plan.Calls = append([]string{".min(1)"}, plan.Calls...)
 		}
 	case subjectNumber:
@@ -143,4 +168,21 @@ func (plan *Plan) requireValue() {
 		plan.Calls = append(plan.Calls, ".refine((value) => value)")
 	case subjectOther, subjectArray:
 	}
+}
+
+// SkippedValue is the literal omitempty lets through without checks, empty when there is none.
+func (plan *Plan) SkippedValue() string {
+	if !plan.Omitempty || plan.nilable || (plan.Base == "" && len(plan.Calls) == 0) {
+		return ""
+	}
+
+	switch plan.subject {
+	case subjectString:
+		return `""`
+	case subjectNumber:
+		return "0"
+	case subjectBoolean, subjectArray, subjectOther:
+	}
+
+	return ""
 }

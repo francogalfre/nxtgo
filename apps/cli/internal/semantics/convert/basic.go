@@ -32,6 +32,7 @@ func (converter *Converter) warnPrecision(typeName string, hint string, at site)
 	converter.warn(semantics.Warning{
 		Message: describe(at) + " is a number but " + typeName + " can lose precision above 2^53",
 		Hint:    hint,
+		Field:   at.pos,
 	})
 }
 

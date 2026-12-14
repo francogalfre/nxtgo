@@ -36,7 +36,7 @@ func (converter *Converter) named(named *types.Named, at site) semantics.Type {
 	converter.reach(key)
 
 	for argument := range named.TypeArgs().Types() {
-		reference.Items = append(reference.Items, converter.convert(argument, site{owner: at.owner, field: at.field}))
+		reference.Items = append(reference.Items, converter.convert(argument, site{owner: at.owner, field: at.field, pos: at.pos}))
 	}
 
 	return reference

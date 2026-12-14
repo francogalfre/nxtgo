@@ -69,7 +69,7 @@ This table defines the contract; every row must have its case in the test corpus
 | --- | --- | --- |
 | `string`, `bool` | `string`, `boolean` | |
 | `int`, `int32`, `float64` | `number` | |
-| `int64`, `uint64` | `number` with a warning | Without the `,string` tag it can lose precision above 2^53. With `,string` it is `string` |
+| `int64`, `uint64` | `number` with a warning | Without the `,string` tag it can lose precision above 2^53. With `,string` it is `string`. The warning of a struct field is printed once, however many routes reach it |
 | `[]T` | `T[] \| null` | A nil slice serializes as `null` |
 | `[N]T` | `T[]` | Fixed-length arrays are never `null` |
 | `[]byte` | `string \| null` | Base64. A nil slice serializes as `null` |
@@ -197,10 +197,12 @@ Read from the `validate` tag of go-playground/validator, only on struct fields. 
 | `email`, `url`, `uuid` | see Versions | not supported | not supported |
 | `oneof=a b c` | `z.enum(["a", "b", "c"])`; `'two words'` in single quotes | `z.union([z.literal(1), z.literal(2)])` | not supported |
 | `required` | `.min(1)` unless a check already needs one character | `.refine((value) => value !== 0)` unless `min` or `gte` is above zero | drops `.nullable()` |
-| `omitempty` | property is `.optional()`, and the empty string or 0 passes the other checks | same | property is `.optional()` |
+| `omitempty` | property is `.optional()`, and on a non-pointer the empty string or 0 passes the other checks | same | property is `.optional()` |
 
 - `required` also drops `.optional()` and `.nullable()`: the value must be present and not null. On a boolean it is `.refine((value) => value)`, as validator wants `true`. On a struct it adds nothing.
 - `required` together with `omitempty` is `omitempty`.
+- Behind a pointer (and for `[]byte`) only nil is empty for validator: `required` accepts `false`, `0` and `""`, and `omitempty` does not skip them, so the other checks apply.
+- A named string, number or boolean type supports `required` and `oneof`: `required` refines its schema (`""` fails even when the union has it) and `oneof` replaces it with the listed values. Other checks on it are unsupported.
 - Null follows validator, which fails a nil value: a nil pointer fails every tag except `omitempty`, so any check on a nullable non-slice drops `.nullable()`; a nil slice has length zero, so only `required`, `min=n` or `len=n` with `n` at least 1 drop it (`min=0` and `max=n` keep it). A nil map fails only `required`, the one tag supported on it.
 - A warning about a tag points at the Go field (`file.go:line`); the schema file is used only when no position exists.
 - Anything else (`dive`, `eqfield`, `required_if`, `a|b` alternatives, a bad parameter, a tag on a type it cannot check) leaves the base schema, puts `// nxtgo: unsupported validate tag "x"` on the line above the property, and adds a warning. `dive` and every tag after it are unsupported, because they check the elements.

@@ -7,6 +7,7 @@ import (
 
 	"github.com/francogalfre/nxtgo/internal/analyzer"
 	"github.com/francogalfre/nxtgo/internal/generators"
+	"github.com/francogalfre/nxtgo/internal/semantics"
 )
 
 func (collector *Collector) addAnalyzerWarnings(route analyzer.Route) {
@@ -20,7 +21,24 @@ func (collector *Collector) addAnalyzerWarnings(route analyzer.Route) {
 func (collector *Collector) addTypeWarnings(route analyzer.Route, method string) {
 	file := collector.relative(collector.handlerFile(route, method))
 
+	collector.addConversionWarnings(file, method)
+}
+
+// addConversionWarnings drains the converter, printing a field warning only the first time.
+func (collector *Collector) addConversionWarnings(file, method string) {
 	for _, warning := range collector.Converter.Warnings() {
+		if collector.printed[warning] {
+			continue
+		}
+
+		if warning.Field.IsValid() {
+			if collector.printed == nil {
+				collector.printed = map[semantics.Warning]bool{}
+			}
+
+			collector.printed[warning] = true
+		}
+
 		collector.Warnings = append(collector.Warnings, generators.Warning{
 			File: file, Method: method, Message: warning.Message, Hint: warning.Hint,
 		})
