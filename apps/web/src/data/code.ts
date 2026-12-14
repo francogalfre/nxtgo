@@ -69,5 +69,5 @@ export const CreateNoteRequestSchema = z.object({ @@req
 `);
 
 export const demoCommand = "npx nxtgo";
-export const demoWorkingStatus = "Analyzing 1 route";
+export const demoWorkingStatus = "Analyzing handlers";
 export const demoDoneStatus = "Wrote 2 files";

@@ -24,7 +24,7 @@ export const features: Feature[] = [
   body?: string;
   status: Status;
 }
-export type Status = "draft" | "published";`,
+export type Status = "" | "draft" | "published";`,
   },
   {
     title: "A typed fetch client",
@@ -44,7 +44,7 @@ note.title; // string`,
     text: "Optional, built from the validate tags you already wrote.",
     file: "types/go/api.zod.ts",
     lang: "ts",
-    code: `export const NoteSchema = z.object({
+    code: `export const CreateNoteRequestSchema = z.object({
   title: z.string().min(1).max(120),
   body: z.string().optional(),
   status: z.enum([
