@@ -13,6 +13,8 @@ func SkipBrokenRoutes(loaded *loader.Program) []discovery.Warning {
 	var kept []loader.Route
 	var warnings []discovery.Warning
 
+	workspace := insideWorkspace(loaded.ModuleRoot)
+
 	for _, route := range loaded.Routes {
 		if len(route.Errors) == 0 {
 			kept = append(kept, route)
@@ -20,7 +22,7 @@ func SkipBrokenRoutes(loaded *loader.Program) []discovery.Warning {
 			continue
 		}
 
-		warnings = append(warnings, brokenRouteWarning(route))
+		warnings = append(warnings, brokenRouteWarning(route, workspace))
 	}
 
 	loaded.Routes = kept
@@ -42,13 +44,18 @@ const (
 	typeErrorHint = "Fix the error above, then save or run nxtgo again"
 )
 
-func brokenRouteWarning(route loader.Route) discovery.Warning {
+func brokenRouteWarning(route loader.Route, workspace bool) discovery.Warning {
+	description, hint := describeErrors(route.Errors), hintFor(route.Errors)
+	if workspace && hint == importHint {
+		description, hint = withoutGoGetAdvice(description), workspaceHint
+	}
+
 	return discovery.Warning{
 		Directory: route.Route.Directory,
 		Message: fmt.Sprintf(
 			"route skipped, its Go code does not load: %s. %s",
-			describeErrors(route.Errors),
-			hintFor(route.Errors),
+			description,
+			hint,
 		),
 	}
 }
