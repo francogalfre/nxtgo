@@ -52,3 +52,31 @@ func TestPruneOnMissingFolderIsANoop(t *testing.T) {
 		t.Errorf("Prune = %d, %v; want 0, nil", removed, err)
 	}
 }
+
+func TestPruneLeavesOtherPackagesAlone(t *testing.T) {
+	directory := t.TempDir()
+	header := generatedHeader + "\n"
+	foreign := []string{
+		filepath.Join("other", "types", "go", "api.ts"),
+		filepath.Join("node_modules", "dependency", "api.ts"),
+	}
+
+	writeFile(t, filepath.Join(directory, "package.json"), "{}\n")
+	writeFile(t, filepath.Join(directory, "other", "package.json"), "{}\n")
+	writeFile(t, filepath.Join(directory, "old.ts"), header)
+
+	for _, path := range foreign {
+		writeFile(t, filepath.Join(directory, path), header)
+	}
+
+	removed, err := Prune(directory, nil)
+	if err != nil || removed != 1 {
+		t.Fatalf("Prune = %d, %v; want 1, nil", removed, err)
+	}
+
+	for _, kept := range foreign {
+		if _, err := os.Stat(filepath.Join(directory, kept)); err != nil {
+			t.Errorf("%s was removed: %v", kept, err)
+		}
+	}
+}
