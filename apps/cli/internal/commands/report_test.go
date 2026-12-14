@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/francogalfre/nxtgo/internal/discovery"
@@ -38,5 +39,20 @@ func TestGenerationWarningsPrintASharedMessageOnce(t *testing.T) {
 	items := generationWarnings(discovered, generators.Result{})
 	if len(items) != 2 || items[0].File != "app/a, app/b" || items[1].File != "app/c" {
 		t.Errorf("items = %+v", items)
+	}
+}
+
+func TestGenerationWarningsShowProjectRelativePaths(t *testing.T) {
+	absoluteRoot, err := filepath.Abs(projectRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	message := "route skipped: " + filepath.Join(absoluteRoot, "app", "api", "todos", "route.go") + ":13:12: undefined: Missing"
+	items := generationWarnings([]discovery.Warning{{Directory: "app/api/todos", Message: message}}, generators.Result{})
+
+	want := "route skipped: " + filepath.FromSlash("app/api/todos/route.go") + ":13:12: undefined: Missing"
+	if len(items) != 1 || items[0].Message != want {
+		t.Errorf("message = %+v, want %q", items, want)
 	}
 }

@@ -28,14 +28,49 @@ func SkipBrokenRoutes(loaded *loader.Program) []discovery.Warning {
 	return warnings
 }
 
+// importProblemMarkers are the go command and type checker messages for an import or module that cannot be found.
+var importProblemMarkers = []string{
+	"no required module provides package",
+	"cannot find module",
+	"cannot find package",
+	"could not import",
+	"is not in std",
+}
+
+const (
+	importHint    = "Fix the import, or run go get for a missing module, then run nxtgo again"
+	typeErrorHint = "Fix the error above, then save or run nxtgo again"
+)
+
 func brokenRouteWarning(route loader.Route) discovery.Warning {
 	return discovery.Warning{
 		Directory: route.Route.Directory,
 		Message: fmt.Sprintf(
-			"route skipped, its Go code does not load: %s. Fix the import, or run go get for a missing module, then run nxtgo again",
+			"route skipped, its Go code does not load: %s. %s",
 			describeErrors(route.Errors),
+			hintFor(route.Errors),
 		),
 	}
+}
+
+func hintFor(errs []error) string {
+	for _, err := range errs {
+		if isImportProblem(err.Error()) {
+			return importHint
+		}
+	}
+
+	return typeErrorHint
+}
+
+func isImportProblem(message string) bool {
+	for _, marker := range importProblemMarkers {
+		if strings.Contains(message, marker) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func describeErrors(errs []error) string {
