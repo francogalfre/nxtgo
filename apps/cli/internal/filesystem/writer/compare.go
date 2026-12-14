@@ -44,7 +44,8 @@ func Compare(outputDirectory string, files map[string][]byte) ([]Difference, err
 			return nil, fmt.Errorf("read %s: %w", target, err)
 		}
 
-		if !bytes.Equal(existing, content) {
+		// Git on Windows may check files out with CRLF.
+		if !bytes.Equal(bytes.ReplaceAll(existing, []byte("\r\n"), []byte("\n")), content) {
 			differences = append(differences, Difference{Path: path, Reason: Changed})
 		}
 	}

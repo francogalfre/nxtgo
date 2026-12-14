@@ -31,3 +31,13 @@ func TestCompareReportsChangedMissingAndStale(t *testing.T) {
 		t.Errorf("Compare = %v, want %v", got, want)
 	}
 }
+
+func TestCompareIgnoresLineEndingDifferences(t *testing.T) {
+	directory := t.TempDir()
+	writeFile(t, filepath.Join(directory, "api.ts"), generatedHeader+"\r\na\r\n")
+
+	got, err := Compare(directory, map[string][]byte{"api.ts": []byte(generatedHeader + "\na\n")})
+	if err != nil || len(got) != 0 {
+		t.Errorf("Compare = %v, %v; want no differences", got, err)
+	}
+}
