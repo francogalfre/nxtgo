@@ -20,10 +20,12 @@ import (
 type session struct {
 	settings configuration.Config
 	// overrides stay over the package.json key on every run; unsaved are the flags still to be saved to it.
-	overrides   configuration.Overrides
-	unsaved     configuration.Overrides
-	env         environment
-	root        string
+	overrides configuration.Overrides
+	unsaved   configuration.Overrides
+	env       environment
+	root      string
+	// announced is the routes folder of the last "Watching" line.
+	announced   string
 	packageDirs []string
 	// shown holds the warnings of the last run, so only new or changed ones are printed again.
 	shown map[warnings.Item]bool
@@ -40,9 +42,8 @@ func watchGenerated(ctx context.Context, settings configuration.Config, flags co
 		return err
 	}
 
-	fmt.Fprintf(env.standardOutput, "  %s\n\n", env.theme.Muted("Watching "+settings.In+" and the Go packages it imports, press ctrl+c to stop"))
-
 	current := &session{settings: settings, overrides: flags, unsaved: flags, env: env, root: root}
+	current.announce()
 
 	return watcher.Run(ctx, watcher.Options{Root: root, Directories: current.directories, Regenerate: current.regenerate, Warn: current.warn})
 }
@@ -67,6 +68,17 @@ func (current *session) regenerate(ctx context.Context) {
 	fmt.Fprint(current.env.standardOutput, warningBlock(current.env, fresh))
 }
 
+// announce says which routes folder is watched, once for each new one.
+func (current *session) announce() {
+	if current.settings.In == current.announced {
+		return
+	}
+
+	current.announced = current.settings.In
+	line := "Watching " + current.announced + " and the Go packages it imports, press ctrl+c to stop"
+	fmt.Fprintf(current.env.standardOutput, "  %s\n\n", current.env.theme.Muted(line))
+}
+
 // generate reads the config again, because package.json is watched, and writes the files.
 func (current *session) generate(ctx context.Context) (*pipeline, error) {
 	settings, _, err := load(current.overrides)
@@ -75,6 +87,8 @@ func (current *session) generate(ctx context.Context) (*pipeline, error) {
 	}
 
 	current.settings = settings
+	current.announce()
+
 	run := &pipeline{settings: settings}
 
 	if err := run.runInMemory(ctx); err != nil {
