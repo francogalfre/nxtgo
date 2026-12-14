@@ -51,6 +51,8 @@ type FormField struct {
 	Name string
 	// File marks an uploaded file; the other fields are strings.
 	File bool
+	// Repeated marks a field read as a list, such as r.PostForm["tag"].
+	Repeated bool
 }
 
 // Form is the form body of a POST, PUT or PATCH handler.

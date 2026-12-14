@@ -13,10 +13,15 @@ var (
 	text         = semantics.Type{Kind: semantics.KindString}
 	blob         = semantics.Type{Kind: semantics.KindBlob}
 	unknownBody  = semantics.Type{Kind: semantics.KindUnknown}
-	repeatedText = semantics.Type{Kind: semantics.KindUnion, Items: []semantics.Type{
-		text, {Kind: semantics.KindArray, Items: []semantics.Type{text}},
-	}}
+	repeatedText = oneOrMany(text)
+	repeatedBlob = oneOrMany(blob)
 )
+
+func oneOrMany(item semantics.Type) semantics.Type {
+	return semantics.Type{Kind: semantics.KindUnion, Items: []semantics.Type{
+		item, {Kind: semantics.KindArray, Items: []semantics.Type{item}},
+	}}
+}
 
 func (collector *Collector) addInputs(endpoint *generators.Endpoint, method analyzer.Method) {
 	endpoint.Query = queryType(method.Query, method.RepeatedQuery)
@@ -81,8 +86,13 @@ func formType(formFields []analyzer.FormField) *semantics.Type {
 	for position, field := range formFields {
 		fields[position] = semantics.Field{Name: field.Name, Optional: true, Type: text}
 
-		if field.File {
+		switch {
+		case field.File && field.Repeated:
+			fields[position].Type = repeatedBlob
+		case field.File:
 			fields[position].Type = blob
+		case field.Repeated:
+			fields[position].Type = repeatedText
 		}
 	}
 
