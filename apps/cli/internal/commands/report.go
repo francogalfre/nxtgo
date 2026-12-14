@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/francogalfre/nxtgo/internal/configuration/packagejson"
 	"github.com/francogalfre/nxtgo/internal/discovery"
 	"github.com/francogalfre/nxtgo/internal/generators"
 	"github.com/francogalfre/nxtgo/internal/terminal/warnings"
@@ -16,6 +17,24 @@ func warningBlock(env environment, items []warnings.Item) string {
 	}
 
 	return "\n" + warnings.Render(env.theme, items)
+}
+
+// warnings lists what the settings and the run could not handle.
+func (run *pipeline) warnings() []warnings.Item {
+	return append(configWarnings(), generationWarnings(run.discovered, run.result)...)
+}
+
+func configWarnings() []warnings.Item {
+	var items []warnings.Item
+
+	for _, field := range packagejson.UnknownFields(projectRoot) {
+		items = append(items, warnings.Item{
+			Message: fmt.Sprintf("unknown field %q in the nxtgo key of package.json is ignored", field),
+			Hint:    "the known fields are " + strings.Join(packagejson.KnownFields, ", "),
+		})
+	}
+
+	return items
 }
 
 func generationWarnings(discovered []discovery.Warning, result generators.Result) []warnings.Item {

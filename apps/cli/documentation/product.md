@@ -14,7 +14,7 @@ The product is a single command: `npx nxtgo` (alias `nxtgo run`). The first time
 | 4 | Which structs to include | Those used by the routes (the other option is every exported struct of the module packages the routes import, directly or through other module packages, added to `api.ts`) |
 | 5 | Regenerate on `dev` and `build` | Yes, adjusting the `package.json` scripts |
 
-The answers are stored under a `"nxtgo"` key inside `package.json`. No new file is created in the user's project root. With `--yes`, or when stdin or stdout is not a terminal, the wizard is skipped and the detected defaults plus the flags are used. An explicit `--zod`, `--no-zod` or `--all` on a run that writes files is saved to the key after the run succeeds, together with `--in` and `--out` when given, so later plain runs match it; a muted line says what was saved. An empty value in the key means the default. Only the wizard adds the `predev` and `prebuild` scripts, and `--check` never writes `package.json`.
+The answers are stored under a `"nxtgo"` key inside `package.json`. No new file is created in the user's project root. With `--yes`, or when stdin or stdout is not a terminal, the wizard is skipped and the detected defaults plus the flags are used. An explicit `--zod`, `--no-zod` or `--all` on a run that writes files is saved to the key after the run succeeds, together with `--in` and `--out` when given, so later plain runs match it; a muted line says what was saved. An empty value in the key means the default. A field nxtgo does not know is kept when the key is saved, and every run warns about it. Only the wizard adds the `predev` and `prebuild` scripts, and `--check` never writes `package.json`.
 
 ### Look and feel
 
@@ -99,7 +99,7 @@ Avoid `nxtgo --watch & next dev`: the `&` form does not work in Windows shells. 
 nxtgo: generated types are out of date, run nxtgo to update the types
 ```
 
-`changed` means the content differs, `missing` means nxtgo would write the file and it is not there, `stale` means the file is generated but nxtgo would no longer produce it. Only files whose first line is the nxtgo header count as generated; other files in the output folder are never read as stale and never touched. Folders inside the output folder that hold their own `package.json`, and `node_modules`, are not searched.
+`changed` means the content differs (CRLF line endings are not a difference), `missing` means nxtgo would write the file and it is not there, `stale` means the file is generated but nxtgo would no longer produce it. Only files whose first line is the nxtgo header count as generated; other files in the output folder are never read as stale and never touched. Folders inside the output folder that hold their own `package.json`, and `node_modules`, are not searched.
 
 A normal run deletes stale generated files and the folders they leave empty, only inside the output folder, and shows `Removed  N` in the summary when N is above 0.
 
@@ -125,7 +125,7 @@ nxtgo  12 routes, 31 types generated in 0.4s
         report.Doc has a custom MarshalJSON; return a plain struct whose JSON fields match what MarshalJSON writes
 ```
 
-A route whose Go code does not load (for example an import that no module provides) is skipped with a warning that names its folder and the failing import. The other routes are generated as usual and the exit code stays 0, so `predev` and `prebuild` still run. `--check` exits 1 in that case, because the types in the output folder are incomplete and CI must fail. Only when no route loads does the run fail with exit code 1 and write nothing.
+A route whose Go code does not load (for example an import that no module provides) is skipped with a warning that names its folder and the failing import. When a `go.work` file is present and an import fails, the warning says that go.work is not supported (nxtgo loads with `GOWORK=off`). The other routes are generated as usual and the exit code stays 0, so `predev` and `prebuild` still run. `--check` exits 1 in that case, because the types in the output folder are incomplete and CI must fail. Only when no route loads does the run fail with exit code 1 and write nothing.
 
 ## Ease of use principles
 
