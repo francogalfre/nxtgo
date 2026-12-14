@@ -228,3 +228,19 @@ func TestWriteKeepsPermissionsAndLeavesNoTemporaryFile(t *testing.T) {
 		t.Errorf("leftover files: %v", entries)
 	}
 }
+
+func TestReadEmptyValuesFallBackToDefaults(t *testing.T) {
+	directory := t.TempDir()
+	content := []byte(`{"nxtgo":{"in":"","out":"","scope":""}}`)
+
+	if err := os.WriteFile(filepath.Join(directory, "package.json"), content, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	saved, found, err := Read(directory)
+	want := configuration.Defaults()
+
+	if err != nil || !found || saved != want {
+		t.Errorf("Read = %+v, %v, %v; want %+v", saved, found, err, want)
+	}
+}

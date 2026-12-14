@@ -3,6 +3,7 @@ package packagejson
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -37,6 +38,11 @@ func Read(directory string) (configuration.Config, bool, error) {
 	if err := json.Unmarshal(parsed.Nxtgo, &saved); err != nil {
 		return configuration.Config{}, false, fmt.Errorf("read the nxtgo key of %s: %w; fix it or delete the key to run the wizard again", fileName, err)
 	}
+
+	defaults := configuration.Defaults()
+	saved.In = cmp.Or(saved.In, defaults.In)
+	saved.Out = cmp.Or(saved.Out, defaults.Out)
+	saved.Scope = cmp.Or(saved.Scope, defaults.Scope)
 
 	if saved.Scope != configuration.ScopeRoutes && saved.Scope != configuration.ScopeAll {
 		return configuration.Config{}, false, fmt.Errorf("the nxtgo key of %s has scope %q; use %q or %q", fileName, saved.Scope, configuration.ScopeRoutes, configuration.ScopeAll)
