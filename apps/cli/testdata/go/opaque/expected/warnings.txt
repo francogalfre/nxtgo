@@ -1,0 +1,8 @@
+app/api/hooks/route.go POST: request body is read but its type is unknown
+  decode it with json.NewDecoder(r.Body).Decode(&value) or json.Unmarshal into a concrete type
+internal/web/web.go GET: response type is unknown (route /api/shared)
+  the value passed to Encode has static type any; return a concrete type from load instead
+app/api/stream/route.go GET: call to WriteString is not followed
+  it receives the request or the response writer, so its reads and writes may be missing; do them in the handler or in a helper inside the module at most two calls deep
+app/api/stream/route.go DELETE: the response body is written more than once on the same path
+  return after writing the response, or collect the values and encode them once

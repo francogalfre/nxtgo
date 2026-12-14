@@ -39,9 +39,11 @@ For each `GET`, `POST`, etc. function, the analyzer walks the body and figures o
 | Several `w.WriteHeader(http.StatusX)` with different shapes | One response per status when the status is a constant |
 | `r.PathValue("id")`, `ParamValues(r, "id")` | Params from the folder, typed |
 | `r.URL.Query().Get("q")`, in any method | Optional query param of type `string` |
+| `http.Error`, `http.NotFound` | `string` error body for that status |
+| `io.ReadAll(r.Body)` never decoded, outside `GET` and `HEAD` | `body: unknown` with a warning |
 | `r.FormValue`, `r.Form` in `GET`, `HEAD`, `DELETE`, `OPTIONS` | Optional query param of type `string` |
-| `r.FormValue`, `r.PostFormValue`, `r.Form`, `r.PostForm`, `r.MultipartForm.Value` in `POST`, `PUT`, `PATCH` | Optional form field of type `string` |
-| `r.FormFile`, `r.MultipartForm.File` in `POST`, `PUT`, `PATCH` | Optional form field of type `Blob`; the route needs multipart |
+| `r.FormValue`, `r.PostFormValue`, `r.Form`, `r.PostForm`, `r.MultipartForm.Value` in `POST`, `PUT`, `PATCH` | Optional form field of type `string`; an index such as `r.PostForm["tag"]` is `string \| string[]` |
+| `r.FormFile`, `r.MultipartForm.File` in `POST`, `PUT`, `PATCH` | Optional form field of type `Blob`; `r.MultipartForm.File["files"]` is `Blob \| Blob[]`; the route needs multipart |
 | `r.ParseMultipartForm` in `POST`, `PUT`, `PATCH` | The route needs multipart. With no named field, the form is `Record<string, string \| Blob>` |
 | `w.Write(bytes)` with `text/plain` or binary attachments | Non-JSON response: `string` or `Blob`, never an invented type |
 
@@ -52,6 +54,12 @@ If the value cannot be resolved to a concrete type (for example an `any` with no
 A `map[string]any` literal keeps its typed keys only while it is read: passed to the response, kept in variables, or given to helpers nxtgo follows that only read it. Any element write, `delete`, or hand-off to code nxtgo cannot follow makes it `unknown` with a warning. A slice or map literal whose variable is passed by address to code that may overwrite it is `T[] | null`.
 
 A response body written twice on the same path (two `Encode` calls, a missing `return` after `http.Error`, an `Encode` in a loop) is `unknown` with a warning when either write is JSON. An `if` that checks the result of a write is its failure path and does not count.
+
+A helper or closure that writes and returns early counts for its caller when the caller reads no result, since the caller cannot know it must stop.
+
+A call that nxtgo cannot follow and that receives the response writer may write anything: the current status, the statuses already written on the path, any constant status passed to it and every later write on the path are `unknown` with a warning. A deferred or concurrent call that uses the writer makes every status `unknown`. Printing and logging calls (`log`, `slog`, `fmt.Sprint`) do not count.
+
+A warning that points outside the route folder names the route that reached it.
 
 ## 4. JSON to TypeScript semantics
 
@@ -174,8 +182,8 @@ The schema mirrors section 4 exactly.
 | Recursive type | `z.lazy(() => NodeSchema)` at the recursive reference, and the const is annotated `: z.ZodType<Node>` with `Node` imported from `./api` |
 | Recursive generic type | `z.unknown()` where it is used, and a warning: a function cannot be annotated with its own type |
 | Params | `[id]` is `z.string()`, `[...slug]` is `z.array(z.string())`, `[[...slug]]` adds `.optional()` |
-| Query | every key is `z.string().optional()` |
-| Form | every field is optional: `z.string()`, or `z.instanceof(Blob)` for a file |
+| Query | every key is `z.string().optional()`, or `z.union([z.string(), z.array(z.string())]).optional()` when read as a list |
+| Form | every field is optional: `z.string()`, or `z.instanceof(Blob)` for a file; a field read as a list is a union with its array |
 
 ### Validate tags
 

@@ -6,6 +6,7 @@ export interface Profile {
 }
 
 export interface Routes {
+  "POST /api/gallery": { form: { caption?: string | string[]; photos?: Blob | Blob[]; tag?: string | string[] }; response: number; errors: { 400: string } };
   "GET /api/profile": { query: { name?: string }; response: Profile };
   "POST /api/profile": { query: { preview?: string }; form: { email?: string; name?: string }; response: Profile; errors: { 400: string } };
   "POST /api/upload": { form: { file?: Blob; name?: string }; response: string; errors: { 400: string; 413: string } };
@@ -20,12 +21,14 @@ const responseKinds: { [route: string]: ResponseKind | undefined } = {
 
 // How to read an error body, by status. Statuses not listed here are parsed as JSON when possible, else text.
 const errorKinds: { [route: string]: { [status: number]: "text" | "json" } | undefined } = {
+  "POST /api/gallery": { 400: "text" },
   "POST /api/profile": { 400: "text" },
   "POST /api/upload": { 400: "text", 413: "text" },
 };
 
 // Routes that only accept multipart/form-data.
 const multipartRoutes: string[] = [
+  "POST /api/gallery",
   "POST /api/upload",
 ];
 
