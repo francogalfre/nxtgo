@@ -44,6 +44,9 @@ assert.equal(home.result, "home");
 const search = await call(json({}), () => api("GET /search", { query: { query: "a&b", tag: undefined } }));
 assert.equal(search.url, "/search?query=a%26b");
 
+const tags = await call(json({}), () => api("GET /search", { query: { tag: ["go", "next", undefined] } }));
+assert.equal(tags.url, "/search?tag=go&tag=next");
+
 const client = createClient({ baseUrl: "https://example.com", headers: { "x-default": "1", "x-both": "default" } });
 const based = await call(json({}), () => client("GET /search", { init: { headers: { "x-both": "call" } } }));
 assert.equal(based.url, "https://example.com/search");
@@ -68,6 +71,20 @@ assert.equal(await upload.init.body.get("file").text(), "data");
 // The handler needs multipart even when no value is a Blob.
 const nameOnly = await call(text("ok"), () => api("POST /upload", { form: { name: "a" } }));
 assert.ok(nameOnly.init.body instanceof FormData);
+
+const logins = await call(text("ann"), () => api("POST /login", { form: { user: ["a", "b"], none: undefined } }));
+assert.equal(logins.init.body.toString(), "user=a&user=b");
+
+const many = await call(text("ok"), () =>
+  api("POST /upload", { form: { name: ["a", "b"], file: [new Blob(["1"]), new Blob(["2"])], none: undefined } }),
+);
+assert.ok(many.init.body instanceof FormData);
+assert.deepEqual(many.init.body.getAll("name"), ["a", "b"]);
+assert.deepEqual(await Promise.all(many.init.body.getAll("file").map((file) => file.text())), ["1", "2"]);
+assert.equal(many.init.body.has("none"), false);
+
+const blobs = await call(text("ann"), () => api("POST /login", { form: { user: [new Blob(["x"])] } }));
+assert.ok(blobs.init.body instanceof FormData);
 
 const download = await call(text("bytes"), () => api("GET /download"));
 assert.ok(download.result instanceof Blob);

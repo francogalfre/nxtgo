@@ -26,6 +26,9 @@ type printer struct {
 	inline  bool
 }
 
+// emptyObject means the same as {}, which the default Next.js lint rejects.
+const emptyObject = "Record<never, never>"
+
 func (current printer) typeSource(written semantics.Type, depth int) string {
 	if simple, ok := simpleNames[written.Kind]; ok {
 		return simple
@@ -90,7 +93,7 @@ func (current printer) reference(reference semantics.Type, depth int) string {
 
 func (current printer) object(fields []semantics.Field, depth int) string {
 	if len(fields) == 0 {
-		return "{}"
+		return emptyObject
 	}
 
 	properties := make([]string, len(fields))
