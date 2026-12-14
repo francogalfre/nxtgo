@@ -43,7 +43,7 @@ func (run *pipeline) find() (string, error) {
 
 	run.found, run.discovered, err = discoverroutes.Find(run.settings.In)
 
-	return fmt.Sprintf("Found %s in %s", count(len(run.found), "route"), run.settings.In), err
+	return fmt.Sprintf("Found %s in %s", count(len(run.found)+len(run.discovered), "route"), run.settings.In), err
 }
 
 func (run *pipeline) typeCheck(ctx context.Context) (string, error) {
