@@ -22,9 +22,14 @@ func check(ctx context.Context, settings configuration.Config, env environment) 
 		return err
 	}
 
+	items := configWarnings()
 	if run.skipped > 0 {
-		fmt.Fprint(env.standardOutput, warningBlock(env, generationWarnings(run.discovered, run.result)))
+		items = run.warnings()
+	}
 
+	fmt.Fprint(env.standardOutput, warningBlock(env, items))
+
+	if run.skipped > 0 {
 		return errRoutesSkipped
 	}
 

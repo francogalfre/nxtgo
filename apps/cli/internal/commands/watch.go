@@ -62,7 +62,7 @@ func (current *session) regenerate(ctx context.Context) {
 
 	current.report(current.env.theme.Accent("✓"), changeSummary(run.changed, time.Since(started)))
 	current.saveFlags()
-	fresh, shown := newWarnings(current.shown, generationWarnings(run.discovered, run.result))
+	fresh, shown := newWarnings(current.shown, run.warnings())
 	current.shown = shown
 
 	fmt.Fprint(current.env.standardOutput, warningBlock(current.env, fresh))

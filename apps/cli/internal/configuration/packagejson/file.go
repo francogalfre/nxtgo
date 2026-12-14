@@ -98,7 +98,7 @@ func Write(directory string, saved configuration.Config) ([]string, error) {
 		return nil, err
 	}
 
-	if err := edited.set(top, 0, "nxtgo", saved); err != nil {
+	if err := edited.setKey(top, saved); err != nil {
 		return nil, err
 	}
 

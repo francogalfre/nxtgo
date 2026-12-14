@@ -28,7 +28,7 @@ func generate(ctx context.Context, settings configuration.Config, env environmen
 
 	counts := summary.Counts{Routes: run.result.Routes, Types: run.result.Types, Output: settings.Out, Zod: settings.Zod, Removed: run.removed, Elapsed: time.Since(started)}
 	width := terminal.Width(env.standardOutput)
-	report := "\n" + summary.Render(env.theme, counts, width) + warningBlock(env, generationWarnings(run.discovered, run.result))
+	report := "\n" + summary.Render(env.theme, counts, width) + warningBlock(env, run.warnings())
 
 	_, err := fmt.Fprint(env.standardOutput, report)
 
