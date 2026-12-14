@@ -18,6 +18,10 @@ func generatedPaths(outputDirectory string) ([]string, error) {
 			return walkErr
 		}
 
+		if entry.IsDir() && path != outputDirectory && isAnotherPackage(path) {
+			return filepath.SkipDir
+		}
+
 		if entry.IsDir() || !isGenerated(path) {
 			return nil
 		}
@@ -36,6 +40,17 @@ func generatedPaths(outputDirectory string) ([]string, error) {
 	}
 
 	return paths, err
+}
+
+// isAnotherPackage says whether the files of the folder belong to another project or to a dependency.
+func isAnotherPackage(directory string) bool {
+	if filepath.Base(directory) == "node_modules" {
+		return true
+	}
+
+	_, err := os.Stat(filepath.Join(directory, "package.json"))
+
+	return err == nil
 }
 
 func isGenerated(path string) bool {
