@@ -7,19 +7,20 @@ import (
 )
 
 type text struct {
-	value   []rune
-	cursor  int
-	problem string
+	fallback string
+	value    []rune
+	cursor   int
+	problem  string
 }
 
-// Text asks for a required line of text, starting at value.
-func Text(out io.Writer, theme terminal.Theme, question, value string) (string, error) {
-	return run(out, theme, question, &text{value: []rune(value), cursor: len([]rune(value))})
+// Text asks for a required line of text; enter on an empty input answers fallback.
+func Text(out io.Writer, theme terminal.Theme, question, fallback string) (string, error) {
+	return run(out, theme, question, &text{fallback: fallback})
 }
 
 func (t *text) update(pressed key) bool {
 	if pressed.kind == keyEnter {
-		if len(t.value) == 0 {
+		if t.answer() == "" {
 			t.problem = "this cannot be empty"
 
 			return false
@@ -60,7 +61,7 @@ func (t *text) edit(pressed key) {
 }
 
 func (t *text) view(theme terminal.Theme) (string, []string) {
-	typed := string(t.value[:t.cursor]) + theme.Cursor(t.under()) + string(t.value[min(t.cursor+1, len(t.value)):])
+	typed := t.typed(theme)
 
 	if t.problem == "" {
 		return typed, nil
@@ -69,13 +70,24 @@ func (t *text) view(theme terminal.Theme) (string, []string) {
 	return typed, []string{optionIndent + theme.Warning("! "+t.problem)}
 }
 
-// under is the character the cursor sits on, or a space at the end of the line.
-func (t *text) under() string {
-	if t.cursor < len(t.value) {
-		return string(t.value[t.cursor])
+// typed is the input with its cursor, or the dimmed fallback while nothing is typed.
+func (t *text) typed(theme terminal.Theme) string {
+	if placeholder := []rune(t.fallback); len(t.value) == 0 && len(placeholder) > 0 {
+		return theme.Cursor(string(placeholder[0])) + theme.Muted(string(placeholder[1:]))
 	}
 
-	return " "
+	under, after := " ", ""
+	if t.cursor < len(t.value) {
+		under, after = string(t.value[t.cursor]), string(t.value[t.cursor+1:])
+	}
+
+	return string(t.value[:t.cursor]) + theme.Cursor(under) + after
 }
 
-func (t *text) answer() string { return string(t.value) }
+func (t *text) answer() string {
+	if len(t.value) == 0 {
+		return t.fallback
+	}
+
+	return string(t.value)
+}
